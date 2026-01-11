@@ -2,6 +2,8 @@
 
 Intelligent sync of Claude instructions with enforcement hooks for security and consistency.
 
+**Dogma is opinionated** - like Prettier for code formatting, dogma enforces specific rules and conventions for Claude Code. It's not neutral; it has opinions about AI traces, German umlauts, git workflows, and more. You can customize or disable rules, but the defaults reflect a specific philosophy.
+
 ## Important: No Guarantees
 
 Dogma is primarily based on **markdown instruction files** (CLAUDE.md, CLAUDE/*.md) that Claude reads at session start. Like all LLM instructions, these are suggestions that agents may occasionally ignore.
