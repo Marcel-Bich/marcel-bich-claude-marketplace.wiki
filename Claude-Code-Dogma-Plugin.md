@@ -87,7 +87,7 @@ Dogma does not require any specific markdown files. You can:
 - **Delete files you don't need** - Hooks simply skip checks for missing files
 - **Modify any file** - Adapt rules to your preferences
 - **Use dogma as a template** - Start with the default rules and customize
-- **Use your own repository** - Point `/dogma:sync` to any repo with your own rules
+- **Use any source** - Point `/dogma:sync` to local paths or remote repos
 - **Merge multiple sources** - Sync from different projects interactively
 
 The sync command never overwrites without asking. For each file difference, you choose:
@@ -96,20 +96,21 @@ The sync command never overwrites without asking. For each file difference, you 
 - Merge both versions
 - Skip the file entirely
 
-This means you can maintain your own customized ruleset while still pulling updates from upstream sources when you want them.
+This means you can maintain your own customized ruleset while still pulling updates from any source when you want them.
 
 **Example workflows:**
 ```bash
-# Use as template, then customize locally
+# Sync from a local folder (no repo needed)
+/dogma:sync ~/my-claude-rules
+/dogma:sync ./shared-standards
+/dogma:sync /home/user/projects/team-config
+
+# Sync from a GitHub repo
 /dogma:sync https://github.com/Marcel-Bich/marcel-bich-claude-marketplace
-# Edit CLAUDE/*.md files as needed
-# Future syncs will ask before changing your customizations
 
-# Use your own company standards
-/dogma:sync https://github.com/your-company/claude-standards
-
-# Combine rules from multiple sources
-/dogma:sync ./team-rules
+# Combine rules from multiple local and remote sources
+/dogma:sync ~/company-rules
+/dogma:sync ./project-specific
 /dogma:sync https://github.com/someone/security-rules
 ```
 
