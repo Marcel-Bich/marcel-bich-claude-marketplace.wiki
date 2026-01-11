@@ -95,6 +95,7 @@ The sync command never overwrites without asking. For each file difference, you 
 - Replace with source version
 - Merge both versions
 - Skip the file entirely
+- Write your own prompt for special handling
 
 This means you can maintain your own customized ruleset while still pulling updates from any source when you want them.
 
