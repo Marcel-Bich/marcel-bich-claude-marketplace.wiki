@@ -2,6 +2,22 @@
 
 Intelligent sync of Claude instructions with enforcement hooks for security and consistency.
 
+## Important: No Guarantees
+
+Dogma is primarily based on **markdown instruction files** (CLAUDE.md, CLAUDE/*.md) that Claude reads at session start. Like all LLM instructions, these are suggestions that agents may occasionally ignore.
+
+The **enforcement hooks** add a technical layer that blocks or warns about specific actions, making compliance more reliable - but even hooks cannot guarantee 100% adherence for all rules.
+
+**What dogma provides:**
+- Significantly more reliable rule-following than without
+- Technical enforcement where possible (git, secrets, dependencies)
+- Automatic reminders at key moments
+- Quick correction: just tell Claude "check @CLAUDE/CLAUDE.xyz.md" instead of writing long correction prompts
+
+**What dogma cannot guarantee:**
+- Stylistic rules (language, formatting) may still be violated occasionally
+- Complex behavioral rules depend on the agent's interpretation
+
 ## Features
 
 ### Slash Commands
