@@ -80,6 +80,39 @@ For each file, you decide what happens:
 
 Files stay untracked - they won't reveal AI usage.
 
+### Fully Customizable
+
+Dogma does not require any specific markdown files. You can:
+
+- **Delete files you don't need** - Hooks simply skip checks for missing files
+- **Modify any file** - Adapt rules to your preferences
+- **Use dogma as a template** - Start with the default rules and customize
+- **Use your own repository** - Point `/dogma:sync` to any repo with your own rules
+- **Merge multiple sources** - Sync from different projects interactively
+
+The sync command never overwrites without asking. For each file difference, you choose:
+- Keep your local version
+- Replace with source version
+- Merge both versions
+- Skip the file entirely
+
+This means you can maintain your own customized ruleset while still pulling updates from upstream sources when you want them.
+
+**Example workflows:**
+```bash
+# Use as template, then customize locally
+/dogma:sync https://github.com/Marcel-Bich/marcel-bich-claude-marketplace
+# Edit CLAUDE/*.md files as needed
+# Future syncs will ask before changing your customizations
+
+# Use your own company standards
+/dogma:sync https://github.com/your-company/claude-standards
+
+# Combine rules from multiple sources
+/dogma:sync ./team-rules
+/dogma:sync https://github.com/someone/security-rules
+```
+
 ## Cleanup Command
 
 Finds and fixes AI-typical patterns in your code.
