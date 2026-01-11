@@ -398,7 +398,9 @@ export CLAUDE_MB_DOGMA_PROMPT_INJECTION=false
 export CLAUDE_MB_DOGMA_PROMPT_INTERVENTION=false
 export CLAUDE_MB_DOGMA_VERSION_SYNC=false
 export CLAUDE_MB_DOGMA_LINT_ON_STOP=false
-export CLAUDE_MB_DOGMA_AUTO_FORMAT=true
+
+# Feature flags (not hooks)
+export CLAUDE_MB_DOGMA_AUTO_FORMAT=true   # Enable auto-formatting in /dogma:lint (default: false)
 
 # Enable debug logging to /tmp/dogma-hooks.log
 export CLAUDE_MB_DOGMA_DEBUG=true
