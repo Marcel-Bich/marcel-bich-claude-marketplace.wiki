@@ -35,18 +35,18 @@ The plugin includes hooks that enforce rules at the technical level:
 
 | Hook | Trigger | Action | Toggleable |
 |------|---------|--------|------------|
-| User Prompt Reminder | Every prompt | Reminds of non-enforceable rules | `DOGMA_PROMPT_REMINDER` |
-| Prompt Intervention | Every prompt | Reminds to suggest skills proactively | `DOGMA_PROMPT_INTERVENTION` |
-| Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `DOGMA_CHECKLIST_TRACKING` |
-| Git Add Protection | `git add` | Blocks adding AI files and secrets | `DOGMA_GIT_ADD_PROTECTION` |
-| Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `DOGMA_GIT_PERMISSIONS` |
-| File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `DOGMA_FILE_PROTECTION` |
-| Dependency Verification | `npm/pip install` | Blocks until package verified | `DOGMA_DEPENDENCY_VERIFICATION` |
-| Secrets Detection | Write/Edit | Blocks writing secrets to files | `DOGMA_SECRETS_DETECTION` |
-| Write/Edit Reminder | Write/Edit | Shows @-references to relevant rules | `DOGMA_WRITE_EDIT_REMINDER` |
-| Post-Write Validation | After Write/Edit | Warns about AI traces in content | `DOGMA_POST_WRITE_VALIDATE` |
-| Prompt Injection | WebFetch/WebSearch | Warns about injection attempts | `DOGMA_PROMPT_INJECTION` |
-| Version Sync Check | End of response | Warns if plugin.yaml/json versions mismatch | `DOGMA_VERSION_SYNC` |
+| User Prompt Reminder | Every prompt | Reminds of non-enforceable rules | `CLAUDE_MB_DOGMA_PROMPT_REMINDER` |
+| Prompt Intervention | Every prompt | Reminds to suggest skills proactively | `CLAUDE_MB_DOGMA_PROMPT_INTERVENTION` |
+| Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `CLAUDE_MB_DOGMA_CHECKLIST_TRACKING` |
+| Git Add Protection | `git add` | Blocks adding AI files and secrets | `CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION` |
+| Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
+| File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `CLAUDE_MB_DOGMA_FILE_PROTECTION` |
+| Dependency Verification | `npm/pip install` | Blocks until package verified | `CLAUDE_MB_DOGMA_DEPENDENCY_VERIFICATION` |
+| Secrets Detection | Write/Edit | Blocks writing secrets to files | `CLAUDE_MB_DOGMA_SECRETS_DETECTION` |
+| Write/Edit Reminder | Write/Edit | Shows @-references to relevant rules | `CLAUDE_MB_DOGMA_WRITE_EDIT_REMINDER` |
+| Post-Write Validation | After Write/Edit | Warns about AI traces in content | `CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE` |
+| Prompt Injection | WebFetch/WebSearch | Warns about injection attempts | `CLAUDE_MB_DOGMA_PROMPT_INJECTION` |
+| Version Sync Check | End of response | Warns if plugin.yaml/json versions mismatch | `CLAUDE_MB_DOGMA_VERSION_SYNC` |
 
 ### Token Usage
 
@@ -324,24 +324,24 @@ All hooks can be disabled via environment variables. Default is `true` (enabled)
 
 ```bash
 # Master switch - disable ALL dogma hooks at once
-export DOGMA_ENABLED=false
+export CLAUDE_MB_DOGMA_ENABLED=false
 
 # Disable specific hooks
-export DOGMA_PROMPT_REMINDER=false
-export DOGMA_CHECKLIST_TRACKING=false
-export DOGMA_GIT_ADD_PROTECTION=false
-export DOGMA_GIT_PERMISSIONS=false
-export DOGMA_FILE_PROTECTION=false
-export DOGMA_DEPENDENCY_VERIFICATION=false
-export DOGMA_SECRETS_DETECTION=false
-export DOGMA_WRITE_EDIT_REMINDER=false
-export DOGMA_POST_WRITE_VALIDATE=false
-export DOGMA_PROMPT_INJECTION=false
-export DOGMA_PROMPT_INTERVENTION=false
-export DOGMA_VERSION_SYNC=false
+export CLAUDE_MB_DOGMA_PROMPT_REMINDER=false
+export CLAUDE_MB_DOGMA_CHECKLIST_TRACKING=false
+export CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION=false
+export CLAUDE_MB_DOGMA_GIT_PERMISSIONS=false
+export CLAUDE_MB_DOGMA_FILE_PROTECTION=false
+export CLAUDE_MB_DOGMA_DEPENDENCY_VERIFICATION=false
+export CLAUDE_MB_DOGMA_SECRETS_DETECTION=false
+export CLAUDE_MB_DOGMA_WRITE_EDIT_REMINDER=false
+export CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE=false
+export CLAUDE_MB_DOGMA_PROMPT_INJECTION=false
+export CLAUDE_MB_DOGMA_PROMPT_INTERVENTION=false
+export CLAUDE_MB_DOGMA_VERSION_SYNC=false
 
 # Enable debug logging to /tmp/dogma-hooks.log
-export DOGMA_DEBUG=true
+export CLAUDE_MB_DOGMA_DEBUG=true
 ```
 
 ### Debug Mode
@@ -349,7 +349,7 @@ export DOGMA_DEBUG=true
 When hooks cause errors, enable debug logging:
 
 ```bash
-DOGMA_DEBUG=true claude
+CLAUDE_MB_DOGMA_DEBUG=true claude
 ```
 
 All hook executions are logged to `/tmp/dogma-hooks.log` with full bash trace (`set -x`).
