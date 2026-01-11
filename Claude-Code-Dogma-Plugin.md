@@ -144,9 +144,9 @@ Runs at the START of every prompt. Reminds Claude of:
 ### Checklist Tracking
 
 Scans for open checklists (`- [ ]`) in:
-- PLAN.md, TODO.md, ROADMAP.md, README.md, TO-DOS.md
-- docs/**/*.md
-- .claude/*.md
+- Root: PLAN.md, TODO.md, ROADMAP.md, README.md, TO-DOS.md, BRIEF.md, MILESTONES.md, whats-next.md
+- docs/*.md, .claude/*.md, .planning/*.md
+- .planning/phases/*/*.md (for taches-cc-resources create-plans)
 
 When open tasks are found, reminds Claude to:
 1. Ask user before marking tasks as done
@@ -170,7 +170,19 @@ Checks the permissions section in `CLAUDE.git.md`:
 </permissions>
 ```
 
-If a checkbox is unchecked, the operation is blocked.
+**Checkbox meanings:**
+- `[x]` = allowed (proceed)
+- `[ ]` = not allowed (blocked)
+
+**File search order:**
+1. `CLAUDE/CLAUDE.git.md`
+2. `CLAUDE.git.md`
+3. `.claude/CLAUDE.git.md`
+
+**Default behavior:**
+- If no `CLAUDE.git.md` found: all git operations allowed
+- If no `<permissions>` section found: all git operations allowed
+- If specific permission not listed: that operation is allowed
 
 ### Dependency Verification
 
