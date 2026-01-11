@@ -135,7 +135,7 @@ Finds and fixes AI-typical patterns in your code.
 
 ### Detected Patterns
 
-- **Typography**: Curly quotes (""), em-dashes (--), ellipsis characters (...)
+- **Typography**: Curly quotes " " (U+201C, U+201D), em-dashes -- -- (U+2014, U+2013), ellipsis ... (U+2026)
 - **Emojis**: In code files where they don't belong
 - **AI Phrases**: "Let me...", "I'll...", "Sure!", "Certainly!"
 - **German**: ASCII umlauts instead of proper ones (fuer -> für)
@@ -268,10 +268,10 @@ Before Write/Edit operations, shows @-references to relevant rule files:
 ### Post-Write Validation
 
 After Write/Edit, warns about AI traces:
-- Curly quotes ("")
-- Em-dashes (--)
-- Ellipsis characters (...)
-- Smart apostrophes
+- Curly quotes: " " (U+201C, U+201D) - should be straight " (U+0022)
+- Em-dashes: -- -- (U+2014, U+2013) - should be normal - (U+002D)
+- Ellipsis: ... (U+2026) - should be three dots ...
+- Smart apostrophes: ' ' ‚ (U+2018, U+2019, U+201A) - should be straight ' (U+0027)
 - Emojis in code
 - AI phrases in comments
 
