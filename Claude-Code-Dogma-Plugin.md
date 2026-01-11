@@ -279,12 +279,21 @@ After WebFetch/WebSearch, warns about:
 
 ### Version Sync Check
 
-Runs at the END of Claude's response (Stop Hook). Reads `CLAUDE.versioning.md` to find which files should have matching versions.
+Runs at the END of Claude's response (Stop Hook). Helps keep versions in sync.
 
-**How it works:**
-1. Parses `CLAUDE.versioning.md` for file paths in backticks (e.g., \`plugin.yaml\`, \`package.json\`)
-2. Extracts version from each file (.yaml, .json, .toml supported)
-3. Warns if versions don't match
+**Three modes:**
+
+| Mode | Condition | Behavior |
+|------|-----------|----------|
+| 1. Project-specific | `CLAUDE.versioning.md` exists | Uses file paths defined in backticks |
+| 2. Generic fallback | No versioning.md | Scans common files (package.json, pyproject.toml, Cargo.toml, etc.) |
+| 3. Skip | No version files found | Does nothing (e.g., wiki repos) |
+
+**Generic fallback features:**
+- Detects version mismatches across files
+- Hints if versions were never bumped (still at 0.0.0, 1.0.0, etc.)
+- Suggests creating `CLAUDE.versioning.md` for custom rules
+- Supports: .yaml, .json, .toml, .py, .txt
 
 **Example CLAUDE.versioning.md:**
 ```markdown
@@ -292,8 +301,6 @@ When bumping versions, update BOTH files:
 - `plugins/dogma/plugin.yaml`
 - `plugins/dogma/.claude-plugin/plugin.json`
 ```
-
-Only active if `CLAUDE.versioning.md` exists (project-specific config required).
 
 ## Installation
 
