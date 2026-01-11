@@ -201,10 +201,10 @@ Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
 | Delete Permission | Log Permission | Behavior |
 |-------------------|----------------|----------|
 | `[x]` May delete | (ignored) | All deletes allowed |
+| `[ ]` May delete | `[x]` Log blocked (default) | Block and log to TO-DELETE.md |
 | `[ ]` May delete | `[ ]` Log blocked | Ask user for confirmation |
-| `[ ]` May delete | `[x]` Log blocked | Block and log to TO-DELETE.md |
 
-The log mode is useful when you want Claude to continue working without interruption, but still track what files it wanted to delete for manual review later.
+The default log mode lets Claude continue working without interruption while tracking deletions for manual review. Only if you explicitly uncheck "Log blocked" will Claude ask for confirmation.
 
 **TO-DELETE.md format:** Entries are written as checklist items (`- [ ]`), so Checklist Tracking automatically reminds about pending deletions.
 
