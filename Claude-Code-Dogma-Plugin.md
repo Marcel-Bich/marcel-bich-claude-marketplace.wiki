@@ -106,8 +106,8 @@ This means you can maintain your own customized ruleset while still pulling upda
 /dogma:sync ./shared-standards
 /dogma:sync /home/user/projects/team-config
 
-# Sync from a GitHub repo
-/dogma:sync https://github.com/Marcel-Bich/marcel-bich-claude-marketplace
+# Sync from a GitHub repo (default source)
+/dogma:sync https://github.com/Marcel-Bich/marcel-bich-claude-dogma
 
 # Combine rules from multiple local and remote sources
 /dogma:sync ~/company-rules
