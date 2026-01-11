@@ -168,7 +168,7 @@ Checks the permissions section in `CLAUDE.git.md`:
 - [ ] May run `git commit` autonomously
 - [ ] May run `git push` autonomously
 - [ ] May delete files autonomously (rm, unlink, git clean)
-- [ ] Log blocked deletes to TO-DELETE.md instead of asking
+- [ ] Ask before deleting (instead of logging to TO-DELETE.md)
 </permissions>
 ```
 
@@ -198,13 +198,13 @@ Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
 
 **Three modes based on CLAUDE.git.md checkboxes:**
 
-| Delete Permission | Log Permission | Behavior |
+| Delete Permission | Ask Permission | Behavior |
 |-------------------|----------------|----------|
 | `[x]` May delete | (ignored) | All deletes allowed |
-| `[ ]` May delete | `[x]` Log blocked (default) | Block and log to TO-DELETE.md |
-| `[ ]` May delete | `[ ]` Log blocked | Ask user for confirmation |
+| `[ ]` May delete | `[ ]` Ask before deleting | Log to TO-DELETE.md (default) |
+| `[ ]` May delete | `[x]` Ask before deleting | Ask user for confirmation |
 
-The default log mode lets Claude continue working without interruption while tracking deletions for manual review. Only if you explicitly uncheck "Log blocked" will Claude ask for confirmation.
+The default log mode lets Claude continue working without interruption while tracking deletions for manual review. Check "Ask before deleting" if you want Claude to ask for confirmation instead.
 
 **TO-DELETE.md format:** Entries are written as checklist items (`- [ ]`), so Checklist Tracking automatically reminds about pending deletions.
 
