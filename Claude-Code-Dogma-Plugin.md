@@ -138,8 +138,14 @@ Finds and fixes AI-typical patterns in your code.
 Runs at the START of every prompt. Reminds Claude of:
 - Git permissions (from CLAUDE.git.md)
 - Language rules (@CLAUDE/CLAUDE.language.md)
-- Security rules (@CLAUDE/CLAUDE.security.md)
-- Non-enforceable rules (Honesty, Planning, Philosophy)
+- AI traces rules (@CLAUDE/CLAUDE.git.md ai_traces section)
+- Honesty rules (@CLAUDE/CLAUDE.honesty.md)
+- Planning rules (@CLAUDE/CLAUDE.planning.md)
+- Philosophy rules (@CLAUDE/CLAUDE.philosophy.md)
+- Versioning rules (@CLAUDE/CLAUDE.versioning.md)
+- File protection reminder
+
+Only shows reminders for files that actually exist in your project.
 
 ### Checklist Tracking
 
@@ -231,6 +237,14 @@ Blocks writing secrets to files:
 - Private keys
 - Database connection strings
 - GitHub tokens, Slack tokens, Stripe keys
+
+### Write/Edit Reminder
+
+Before Write/Edit operations, shows @-references to relevant rule files:
+- `@CLAUDE/CLAUDE.language.md` - for all text files
+- `@CLAUDE/CLAUDE.git.md (ai_traces section)` - for code files
+
+**Automatic language detection:** If the file already exists, the hook detects whether it's in German or English and reminds Claude to maintain the existing language.
 
 ### Post-Write Validation
 
