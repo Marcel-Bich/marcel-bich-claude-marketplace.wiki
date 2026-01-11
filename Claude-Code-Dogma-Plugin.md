@@ -28,8 +28,9 @@ The **enforcement hooks** add a technical layer that blocks or warns about speci
 |---------|-------------|
 | `/dogma:sync` | Sync Claude instructions from a source with interactive review |
 | `/dogma:cleanup` | Find and fix AI-typical patterns in code (reactive cleanup) |
-| `/dogma:lint:setup` | Interactive setup for linting/formatting with Prettier |
-| `/dogma:lint [path]` | Run prettier check (on changed files or specified path) |
+| `/dogma:lint` | Project-agnostic linting and formatting on staged files (non-interactive) |
+| `/dogma:lint:setup` | Interactive setup for linting/formatting tools |
+| `/dogma:versioning` | Check and sync version numbers across all config files |
 
 ### Enforcement Hooks
 
@@ -49,7 +50,8 @@ The plugin includes hooks that enforce rules at the technical level:
 | Post-Write Validation | After Write/Edit | Warns about AI traces in content | `CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE` |
 | Prompt Injection | WebFetch/WebSearch | Warns about injection attempts | `CLAUDE_MB_DOGMA_PROMPT_INJECTION` |
 | Version Sync Check | Task complete | Warns if plugin.yaml/json versions mismatch | `CLAUDE_MB_DOGMA_VERSION_SYNC` |
-| Lint Check | Task complete | Runs eslint + prettier on changed files (lint first) | `CLAUDE_MB_DOGMA_LINT_ON_STOP` |
+| Pre-Commit Lint | `git commit` | Blocks commit until /dogma:lint is run | `CLAUDE_MB_DOGMA_PRE_COMMIT_LINT` |
+| Lint on Stop | Task complete | Runs lint check as fallback | `CLAUDE_MB_DOGMA_LINT_ON_STOP` |
 
 ### Token Usage
 
@@ -169,36 +171,45 @@ Before installing any package, the command:
 
 ## Lint Command
 
-Runs Prettier formatting checks.
+Project-agnostic linting and formatting on staged files.
 
 ```bash
-/dogma:lint              # Check only changed files (git diff)
-/dogma:lint src/         # Check specific path
+/dogma:lint              # Lint and format staged files
+/dogma:lint src/         # Lint specific path
 ```
 
 ### Behavior
 
-- **No path argument**: Checks only files changed since last commit (staged, unstaged, untracked)
-- **With path argument**: Checks the specified path
+- **Non-interactive**: Skips missing tools silently, no questions asked
+- **Staged files only**: Protects legacy code from unexpected changes
+- **Lint first, format second**: Finds errors before fixing style
+- **Re-stages files**: Keeps git staging intact after formatting
 
-### Auto-Format
+### Supported Tools
 
-By default, lint only reports issues without fixing them (legacy code protection).
+| Project Type | Linter | Formatter |
+|--------------|--------|-----------|
+| JavaScript/TypeScript | ESLint | Prettier |
+| Rust | cargo clippy | cargo fmt |
+| Go | golangci-lint / go vet | gofmt / goimports |
+| Python | ruff / flake8 | ruff format / black |
+| PHP | PHPStan | php-cs-fixer / Prettier |
 
-Enable auto-format with:
-```bash
-export CLAUDE_MB_DOGMA_AUTO_FORMAT=true
-```
+### Pre-Commit Flow
 
-### Lint on Stop Hook
+1. `git add` stages files
+2. `git commit` is **blocked** by pre-commit hook
+3. Run `/dogma:lint` to lint and format staged files
+4. Commit with: `CLAUDE_MB_DOGMA_SKIP_LINT_CHECK=true git commit -m "..."`
 
-Automatically runs after each task completion (enabled by default).
+### Environment Variables
 
-- **Order**: ESLint first (lint), then Prettier (format) - allows fixing lint errors before formatting
-- Only checks changed files (fast, focused)
-- Skips silently if tools not installed
-- Supports: ESLint (linter) + Prettier (formatter)
-- Disable with: `CLAUDE_MB_DOGMA_LINT_ON_STOP=false`
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CLAUDE_MB_DOGMA_PRE_COMMIT_LINT` | `true` | Enable pre-commit lint check |
+| `CLAUDE_MB_DOGMA_SKIP_LINT_CHECK` | `false` | Skip pre-commit check (set after lint) |
+| `CLAUDE_MB_DOGMA_AUTO_FORMAT` | `true` | Allow automatic formatting |
+| `CLAUDE_MB_DOGMA_LINT_ON_STOP` | `true` | Run lint on task complete (fallback) |
 
 ## Hook Details
 
@@ -399,10 +410,12 @@ export CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE=false
 export CLAUDE_MB_DOGMA_PROMPT_INJECTION=false
 export CLAUDE_MB_DOGMA_PROMPT_INTERVENTION=false
 export CLAUDE_MB_DOGMA_VERSION_SYNC=false
+export CLAUDE_MB_DOGMA_PRE_COMMIT_LINT=false
 export CLAUDE_MB_DOGMA_LINT_ON_STOP=false
 
 # Feature flags (not hooks)
-export CLAUDE_MB_DOGMA_AUTO_FORMAT=true   # Enable auto-formatting in /dogma:lint (default: false)
+export CLAUDE_MB_DOGMA_SKIP_LINT_CHECK=true   # Skip pre-commit lint (set after running /dogma:lint)
+export CLAUDE_MB_DOGMA_AUTO_FORMAT=true       # Enable auto-formatting (default: true)
 
 # Enable debug logging to /tmp/dogma-hooks.log
 export CLAUDE_MB_DOGMA_DEBUG=true
