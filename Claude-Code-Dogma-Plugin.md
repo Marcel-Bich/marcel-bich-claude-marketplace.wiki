@@ -48,9 +48,14 @@ The plugin includes hooks that enforce rules at the technical level:
 | Prompt Injection | WebFetch/WebSearch | Warns about injection attempts | `DOGMA_PROMPT_INJECTION` |
 | Version Sync Check | End of response | Warns if plugin.yaml/json versions mismatch | `DOGMA_VERSION_SYNC` |
 
-### Usage Warning
+### Token Usage
 
-The enforcement hooks run on every prompt and tool use, which increases token consumption significantly.
+The hooks add minimal overhead:
+- **Most hooks produce no output** when everything is fine (early exit)
+- **UserPromptSubmit reminders** add a short summary at each prompt (~100-200 tokens)
+- **Warnings appear only when needed** (rule violations, open checklists, etc.)
+
+The reminder output is intentionally compact. You can disable individual hooks via environment variables if needed (see Configuration).
 
 | Usage Mode | Recommended Plan |
 |------------|------------------|
