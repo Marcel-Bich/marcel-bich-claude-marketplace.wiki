@@ -144,7 +144,7 @@ Runs at the START of every prompt. Reminds Claude of:
 ### Checklist Tracking
 
 Scans for open checklists (`- [ ]`) in:
-- Root: PLAN.md, TODO.md, ROADMAP.md, README.md, TO-DOS.md, BRIEF.md, MILESTONES.md, whats-next.md
+- Root: PLAN.md, TODO.md, ROADMAP.md, README.md, TO-DOS.md, BRIEF.md, MILESTONES.md, whats-next.md, TO-DELETE.md
 - docs/*.md, .claude/*.md, .planning/*.md
 - .planning/phases/*/*.md (for taches-cc-resources create-plans)
 
@@ -205,6 +205,8 @@ Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
 | `[ ]` May delete | `[x]` Log blocked | Block and log to TO-DELETE.md |
 
 The log mode is useful when you want Claude to continue working without interruption, but still track what files it wanted to delete for manual review later.
+
+**TO-DELETE.md format:** Entries are written as checklist items (`- [ ]`), so Checklist Tracking automatically reminds about pending deletions.
 
 ### Dependency Verification
 
