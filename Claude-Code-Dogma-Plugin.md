@@ -261,7 +261,7 @@ Blocks writing secrets to files:
 
 Before Write/Edit operations, shows @-references to relevant rule files:
 - `@CLAUDE/CLAUDE.language.md` - for all text files
-- `@GUIDES/ai-traces.md` - for code files
+- `@GUIDES/ai-traces.md` - for all files
 
 **Automatic language detection:** If the file already exists, the hook detects whether it's in German or English and reminds Claude to maintain the existing language.
 
