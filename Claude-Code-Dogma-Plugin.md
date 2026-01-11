@@ -94,7 +94,7 @@ Finds and fixes AI-typical patterns in your code.
 - **Typography**: Curly quotes (""), em-dashes (--), ellipsis characters (...)
 - **Emojis**: In code files where they don't belong
 - **AI Phrases**: "Let me...", "I'll...", "Sure!", "Certainly!"
-- **German**: ASCII umlauts instead of proper ones (fuer -> fuer)
+- **German**: ASCII umlauts instead of proper ones (fuer -> für)
 
 ## Hook Details
 
