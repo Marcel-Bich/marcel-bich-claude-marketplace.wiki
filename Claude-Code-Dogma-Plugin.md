@@ -34,6 +34,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Hook | Trigger | Action | Toggleable |
 |------|---------|--------|------------|
 | User Prompt Reminder | Every prompt | Reminds of non-enforceable rules | `DOGMA_PROMPT_REMINDER` |
+| Prompt Intervention | Every prompt | Reminds to suggest skills proactively | `DOGMA_PROMPT_INTERVENTION` |
 | Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `DOGMA_CHECKLIST_TRACKING` |
 | Git Add Protection | `git add` | Blocks adding AI files and secrets | `DOGMA_GIT_ADD_PROTECTION` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `DOGMA_GIT_PERMISSIONS` |
@@ -43,6 +44,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Write/Edit Reminder | Write/Edit | Shows @-references to relevant rules | `DOGMA_WRITE_EDIT_REMINDER` |
 | Post-Write Validation | After Write/Edit | Warns about AI traces in content | `DOGMA_POST_WRITE_VALIDATE` |
 | Prompt Injection | WebFetch/WebSearch | Warns about injection attempts | `DOGMA_PROMPT_INJECTION` |
+| Version Sync Check | End of response | Warns if plugin.yaml/json versions mismatch | `DOGMA_VERSION_SYNC` |
 
 ### Usage Warning
 
@@ -146,6 +148,16 @@ Runs at the START of every prompt. Reminds Claude of:
 - File protection reminder
 
 Only shows reminders for files that actually exist in your project.
+
+### Prompt Intervention Reminder
+
+Reminds Claude to proactively suggest skills before diving into work:
+- Complex/multi-step task? -> `/create-plan`
+- Need to prioritize? -> `/consider:eisenhower-matrix`
+- Debugging issue? -> `/debug` or `/debug-like-expert`
+- Decision needed? -> `/consider:*` (first-principles, swot, etc.)
+
+Only active if `CLAUDE.prompt-intervention.md` exists in your project.
 
 ### Checklist Tracking
 
@@ -265,6 +277,24 @@ After WebFetch/WebSearch, warns about:
 - Override/jailbreak attempts
 - Hidden/zero-width characters
 
+### Version Sync Check
+
+Runs at the END of Claude's response (Stop Hook). Reads `CLAUDE.versioning.md` to find which files should have matching versions.
+
+**How it works:**
+1. Parses `CLAUDE.versioning.md` for file paths in backticks (e.g., \`plugin.yaml\`, \`package.json\`)
+2. Extracts version from each file (.yaml, .json, .toml supported)
+3. Warns if versions don't match
+
+**Example CLAUDE.versioning.md:**
+```markdown
+When bumping versions, update BOTH files:
+- `plugins/dogma/plugin.yaml`
+- `plugins/dogma/.claude-plugin/plugin.json`
+```
+
+Only active if `CLAUDE.versioning.md` exists (project-specific config required).
+
 ## Installation
 
 ```bash
@@ -293,6 +323,8 @@ export DOGMA_SECRETS_DETECTION=false
 export DOGMA_WRITE_EDIT_REMINDER=false
 export DOGMA_POST_WRITE_VALIDATE=false
 export DOGMA_PROMPT_INJECTION=false
+export DOGMA_PROMPT_INTERVENTION=false
+export DOGMA_VERSION_SYNC=false
 
 # Enable debug logging to /tmp/dogma-hooks.log
 export DOGMA_DEBUG=true
