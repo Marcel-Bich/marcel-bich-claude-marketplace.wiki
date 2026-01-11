@@ -37,7 +37,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `DOGMA_CHECKLIST_TRACKING` |
 | Git Add Protection | `git add` | Blocks adding AI files and secrets | `DOGMA_GIT_ADD_PROTECTION` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `DOGMA_GIT_PERMISSIONS` |
-| File Protection | `rm`, `rmdir` | Blocks destructive file operations | `DOGMA_FILE_PROTECTION` |
+| File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `DOGMA_FILE_PROTECTION` |
 | Dependency Verification | `npm/pip install` | Blocks until package verified | `DOGMA_DEPENDENCY_VERIFICATION` |
 | Secrets Detection | Write/Edit | Blocks writing secrets to files | `DOGMA_SECRETS_DETECTION` |
 | Write/Edit Reminder | Write/Edit | Shows @-references to relevant rules | `DOGMA_WRITE_EDIT_REMINDER` |
@@ -167,8 +167,12 @@ Checks the permissions section in `CLAUDE.git.md`:
 - [ ] May run `git add` autonomously
 - [ ] May run `git commit` autonomously
 - [ ] May run `git push` autonomously
+- [ ] May delete files autonomously (rm, unlink, git clean)
+- [ ] Log blocked deletes to TO-DELETE.md instead of asking
 </permissions>
 ```
+
+The first three are enforced by the Git Permissions hook. The last two are enforced by the File Protection hook.
 
 **Checkbox meanings:**
 - `[x]` = allowed (proceed)
@@ -183,6 +187,24 @@ Checks the permissions section in `CLAUDE.git.md`:
 - If no `CLAUDE.git.md` found: all git operations allowed
 - If no `<permissions>` section found: all git operations allowed
 - If specific permission not listed: that operation is allowed
+
+### File Protection
+
+Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
+
+**Always allowed (safe operations):**
+- `git rm --cached` (untrack but keep local file)
+- `git reset` (unstage changes)
+
+**Three modes based on CLAUDE.git.md checkboxes:**
+
+| Delete Permission | Log Permission | Behavior |
+|-------------------|----------------|----------|
+| `[x]` May delete | (ignored) | All deletes allowed |
+| `[ ]` May delete | `[ ]` Log blocked | Ask user for confirmation |
+| `[ ]` May delete | `[x]` Log blocked | Block and log to TO-DELETE.md |
+
+The log mode is useful when you want Claude to continue working without interruption, but still track what files it wanted to delete for manual review later.
 
 ### Dependency Verification
 
