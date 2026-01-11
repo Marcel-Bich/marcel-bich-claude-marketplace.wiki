@@ -147,7 +147,7 @@ Finds and fixes AI-typical patterns in your code.
 Runs at the START of every prompt. Reminds Claude of:
 - Git permissions (from CLAUDE.git.md)
 - Language rules (@CLAUDE/CLAUDE.language.md)
-- AI traces rules (@CLAUDE/CLAUDE.git.md ai_traces section)
+- AI traces rules (@GUIDES/ai-traces.md)
 - Honesty rules (@CLAUDE/CLAUDE.honesty.md)
 - Planning rules (@CLAUDE/CLAUDE.planning.md)
 - Philosophy rules (@CLAUDE/CLAUDE.philosophy.md)
@@ -261,7 +261,7 @@ Blocks writing secrets to files:
 
 Before Write/Edit operations, shows @-references to relevant rule files:
 - `@CLAUDE/CLAUDE.language.md` - for all text files
-- `@CLAUDE/CLAUDE.git.md (ai_traces section)` - for code files
+- `@GUIDES/ai-traces.md` - for code files
 
 **Automatic language detection:** If the file already exists, the hook detects whether it's in German or English and reminds Claude to maintain the existing language.
 
