@@ -49,7 +49,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Post-Write Validation | After Write/Edit | Warns about AI traces in content | `CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE` |
 | Prompt Injection | WebFetch/WebSearch | Warns about injection attempts | `CLAUDE_MB_DOGMA_PROMPT_INJECTION` |
 | Version Sync Check | Task complete | Warns if plugin.yaml/json versions mismatch | `CLAUDE_MB_DOGMA_VERSION_SYNC` |
-| Lint Check | Task complete | Runs prettier check on changed files | `CLAUDE_MB_DOGMA_LINT_ON_STOP` |
+| Lint Check | Task complete | Runs eslint + prettier on changed files (lint first) | `CLAUDE_MB_DOGMA_LINT_ON_STOP` |
 
 ### Token Usage
 
@@ -194,8 +194,10 @@ export CLAUDE_MB_DOGMA_AUTO_FORMAT=true
 
 Automatically runs after each task completion (enabled by default).
 
+- **Order**: ESLint first (lint), then Prettier (format) - allows fixing lint errors before formatting
 - Only checks changed files (fast, focused)
-- Skips silently if Prettier not installed
+- Skips silently if tools not installed
+- Supports: ESLint (linter) + Prettier (formatter)
 - Disable with: `CLAUDE_MB_DOGMA_LINT_ON_STOP=false`
 
 ## Hook Details
