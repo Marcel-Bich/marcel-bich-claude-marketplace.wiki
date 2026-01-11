@@ -10,33 +10,91 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
 
-## Quick Installation
-
-```bash
-# Add the marketplace
-claude plugin marketplace add Marcel-Bich/marcel-bich-claude-marketplace
-
-# Install a plugin
-claude plugin install dogma@marcel-bich-claude-marketplace
-claude plugin install signal@marcel-bich-claude-marketplace
-claude plugin install limit@marcel-bich-claude-marketplace
-```
-
 ## Requirements
 
 All plugins require:
 - `jq` - JSON processor (install: `sudo apt install jq`)
 
+## Installation
+
+Add this marketplace to Claude Code:
+
+```bash
+claude plugin marketplace add Marcel-Bich/marcel-bich-claude-marketplace
+```
+
+Or within a Claude session:
+```
+/plugin marketplace add Marcel-Bich/marcel-bich-claude-marketplace
+```
+
+Then install plugins:
+
+```bash
+claude plugin install dogma@marcel-bich-claude-marketplace
+claude plugin install signal@marcel-bich-claude-marketplace
+claude plugin install limit@marcel-bich-claude-marketplace
+```
+
+Or within a Claude session:
+```
+/plugin install dogma@marcel-bich-claude-marketplace
+/plugin install signal@marcel-bich-claude-marketplace
+/plugin install limit@marcel-bich-claude-marketplace
+```
+
+**Note:** When using `/plugin` commands within a Claude session, restart Claude afterwards for changes to take effect.
+
 ## Updating Plugins
 
 1. Run `/plugin` in Claude Code
-2. Go to **Marketplaces** tab and select "Update marketplace"
-3. Go to **Installed** tab and update individual plugins
-4. Restart Claude Code
+2. Go to **Marketplaces** tab
+3. Enable **"Enable auto-update"** for automatic updates, or select **"Update marketplace"** manually
+4. Go to **Installed** tab and update individual plugins
+5. Restart Claude Code after updating
+
+## Troubleshooting
+
+### Plugin not found after adding marketplace
+
+If `claude plugin install` says "Plugin not found":
+
+```bash
+# 1. Manually update the marketplace clone
+cd ~/.claude/plugins/marketplaces/marcel-bich-claude-marketplace
+git pull origin main
+
+# 2. Try installing again
+claude plugin install <plugin>@marcel-bich-claude-marketplace
+```
+
+### Plugin updates not working
+
+If the normal update process via `/plugin` doesn't work:
+
+```bash
+# 1. Manually update the marketplace clone
+cd ~/.claude/plugins/marketplaces/marcel-bich-claude-marketplace
+git pull origin main
+
+# 2. Reinstall the plugin
+claude plugin uninstall <plugin>@marcel-bich-claude-marketplace
+claude plugin install <plugin>@marcel-bich-claude-marketplace
+
+# 3. Restart Claude Code
+```
+
+Replace `<plugin>` with `signal`, `limit`, or `dogma`.
+
+This is a known limitation of the Claude CLI plugin system where the local marketplace clone is not always automatically synced.
 
 ## Source Code
 
 - [GitHub Repository](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace)
+
+## License
+
+MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/LICENSE) for full terms.
 
 ---
 
