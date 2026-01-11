@@ -28,6 +28,8 @@ The **enforcement hooks** add a technical layer that blocks or warns about speci
 |---------|-------------|
 | `/dogma:sync` | Sync Claude instructions from a source with interactive review |
 | `/dogma:cleanup` | Find and fix AI-typical patterns in code (reactive cleanup) |
+| `/dogma:lint:setup` | Interactive setup for linting/formatting with Prettier |
+| `/dogma:lint [path]` | Run prettier check (on changed files or specified path) |
 
 ### Enforcement Hooks
 
@@ -46,7 +48,8 @@ The plugin includes hooks that enforce rules at the technical level:
 | Write/Edit Reminder | Write/Edit | Shows @-references to relevant rules | `CLAUDE_MB_DOGMA_WRITE_EDIT_REMINDER` |
 | Post-Write Validation | After Write/Edit | Warns about AI traces in content | `CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE` |
 | Prompt Injection | WebFetch/WebSearch | Warns about injection attempts | `CLAUDE_MB_DOGMA_PROMPT_INJECTION` |
-| Version Sync Check | End of response | Warns if plugin.yaml/json versions mismatch | `CLAUDE_MB_DOGMA_VERSION_SYNC` |
+| Version Sync Check | Task complete | Warns if plugin.yaml/json versions mismatch | `CLAUDE_MB_DOGMA_VERSION_SYNC` |
+| Lint Check | Task complete | Runs prettier check on changed files | `CLAUDE_MB_DOGMA_LINT_ON_STOP` |
 
 ### Token Usage
 
@@ -139,6 +142,61 @@ Finds and fixes AI-typical patterns in your code.
 - **Emojis**: In code files where they don't belong
 - **AI Phrases**: "Let me...", "I'll...", "Sure!", "Certainly!"
 - **German**: ASCII umlauts instead of proper ones (fuer -> für)
+
+## Lint Setup Command
+
+Interactive 5-step setup for Prettier and related linting tools.
+
+```bash
+/dogma:lint:setup
+```
+
+### Setup Steps
+
+1. **NVM/Node Check** - Verifies Node.js installation, suggests nvm if needed
+2. **Project Analysis** - Detects file types (PHP, Vue, TypeScript, etc.) to determine required plugins
+3. **Dependencies** - Security check for each package before installation (socket.dev/npm audit)
+4. **Config Files** - Creates .editorconfig, .prettierrc, .prettierignore based on detected languages
+5. **IDE Configuration** - Configures PhpStorm/WebStorm or VS Code for format-on-save
+
+### Security First
+
+Before installing any package, the command:
+- Checks package on socket.dev
+- Verifies download counts, maintainers, last update
+- Checks for known vulnerabilities
+- Asks for confirmation before each install
+
+## Lint Command
+
+Runs Prettier formatting checks.
+
+```bash
+/dogma:lint              # Check only changed files (git diff)
+/dogma:lint src/         # Check specific path
+```
+
+### Behavior
+
+- **No path argument**: Checks only files changed since last commit (staged, unstaged, untracked)
+- **With path argument**: Checks the specified path
+
+### Auto-Format
+
+By default, lint only reports issues without fixing them (legacy code protection).
+
+Enable auto-format with:
+```bash
+export CLAUDE_MB_DOGMA_AUTO_FORMAT=true
+```
+
+### Lint on Stop Hook
+
+Automatically runs after each task completion (enabled by default).
+
+- Only checks changed files (fast, focused)
+- Skips silently if Prettier not installed
+- Disable with: `CLAUDE_MB_DOGMA_LINT_ON_STOP=false`
 
 ## Hook Details
 
@@ -339,6 +397,8 @@ export CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE=false
 export CLAUDE_MB_DOGMA_PROMPT_INJECTION=false
 export CLAUDE_MB_DOGMA_PROMPT_INTERVENTION=false
 export CLAUDE_MB_DOGMA_VERSION_SYNC=false
+export CLAUDE_MB_DOGMA_LINT_ON_STOP=false
+export CLAUDE_MB_DOGMA_AUTO_FORMAT=true
 
 # Enable debug logging to /tmp/dogma-hooks.log
 export CLAUDE_MB_DOGMA_DEBUG=true
