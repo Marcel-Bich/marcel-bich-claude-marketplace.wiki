@@ -21,12 +21,14 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
 7d Opus [=====-----]  52% reset: 2026-01-09 20:00
+Active Model: Opus 4.5
 ```
 
 With high utilization (colored in terminal):
 ```
 5h all [=========-]  85% reset: 2026-01-08 22:00
 7d all [===-------]  35% reset: 2026-01-09 20:00
+Active Model: Opus 4.5
 ```
 
 ## Color Coding
@@ -272,6 +274,7 @@ This software is provided "as is", without warranty of any kind. Use at your own
 - The author is **not responsible** for any issues arising from use of this plugin
 - The API endpoint used is not officially documented and may change without notice
 - **You are solely responsible** for ensuring this plugin works with your setup
+- No support or maintenance is guaranteed
 
 ## License
 
@@ -279,6 +282,13 @@ MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplac
 
 ---
 
-**Tags:** Claude Code, API Usage, Rate Limit, Statusline, Progress Bar, Anthropic, CLI, Plugin, OAuth, Usage Tracking, WSL, Windows, Linux, macOS, ccstatusline
-
 **See also:** [Signal](./Claude-Code-Signal-Plugin) | [Dogma](./Claude-Code-Dogma-Plugin) | [All Plugins](./Home)
+
+---
+
+<details>
+<summary>Keywords / Tags</summary>
+
+Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Usage, Claude Code Limit, Claude Code Rate Limit, Claude Code API Usage, Claude Code Statusline, Claude Code Status Bar, Claude Code Progress Bar, Claude Code Utilization, Claude Code Quota, Claude Code Credits, Claude Code Tokens, Claude Code Cost, Claude Code Billing, Claude Code Subscription, Claude Code Max, Claude Code Pro, Claude Code 5h Limit, Claude Code 7d Limit, Claude Code Opus Limit, Claude Code Sonnet Limit, Claude Code Reset Time, Anthropic CLI, Anthropic Plugin, Anthropic Extension, Anthropic Claude, Anthropic AI, Anthropic API, Anthropic OAuth, Anthropic Usage, Anthropic Billing, Anthropic Limits, Anthropic Rate Limit, AI Agent Usage, AI Agent Limits, AI Agent Quota, AI Agent Cost, AI Code Assistant, AI Coding, AI Programming, AI Development, API Usage Tracking, API Rate Limit, API Quota, API Credits, Usage Display, Usage Monitor, Usage Tracker, Live Usage, Real-time Usage, Statusline, Status Bar, Progress Bar, Terminal Statusline, CLI Statusline, Colored Progress Bar, ANSI Colors, WSL, WSL2, Windows Subsystem Linux, Windows 10, Windows 11, Linux, macOS, Ubuntu, Debian, Cross Platform, ccstatusline, OAuth Token, Credentials, API Key, Cache, Rate Limiting, jq, curl, bash, Shell Script, Marcel Bich, marcel-bich-claude-marketplace, limit plugin, usage plugin, rate limit plugin
+
+</details>

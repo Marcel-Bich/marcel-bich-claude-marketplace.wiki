@@ -382,12 +382,27 @@ The plugin uses a differentiated enforcement strategy:
 3. Go to **Installed** tab and update the dogma plugin
 4. Restart Claude Code
 
+## Disclaimer
+
+This software is provided "as is", without warranty of any kind. Use at your own risk.
+
+- The author is **not responsible** for any issues arising from use of this plugin
+- **You are solely responsible** for ensuring this plugin works with your setup
+- No support or maintenance is guaranteed
+
 ## License
 
 MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/dogma/LICENSE) for full terms.
 
 ---
 
-**Tags:** Claude Code, Rules Enforcement, Security, Git Protection, Secrets Detection, Prompt Injection, AI Traces, Dependency Verification, Anthropic, CLI, Plugin, CLAUDE.md, Instructions Sync
-
 **See also:** [Signal](./Claude-Code-Signal-Plugin) | [Limit](./Claude-Code-Limit-Plugin) | [All Plugins](./Home)
+
+---
+
+<details>
+<summary>Keywords / Tags</summary>
+
+Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Hooks, Claude Code Rules, Claude Code Enforcement, Claude Code Security, Claude Code Git, Claude Code Secrets, Claude Code Dependencies, Claude Code AI Traces, Claude Code Prompt Injection, Claude Code Instructions, Claude Code CLAUDE.md, Claude Code Configuration, Claude Code Settings, Claude Code Customization, Claude Code Workflow, Claude Code Automation, Claude Code Best Practices, Claude Code Guidelines, Claude Code Standards, Claude Code Conventions, Claude Code Linting, Claude Code Validation, Claude Code Protection, Claude Code Safety, Claude Code Guard, Claude Code Filter, Claude Code Block, Claude Code Warn, Claude Code Remind, Claude Code Sync, Claude Code Merge, Claude Code Import, Claude Code Export, Anthropic CLI, Anthropic Plugin, Anthropic Extension, Anthropic Claude, Anthropic AI, AI Agent Rules, AI Agent Guidelines, AI Agent Instructions, AI Agent Configuration, AI Agent Customization, AI Code Assistant, AI Coding, AI Programming, AI Development, LLM Rules, LLM Guidelines, LLM Instructions, LLM Configuration, Git Hooks, Git Protection, Git Security, Git Secrets, Git Credentials, Git Add Protection, Git Commit Protection, Git Push Protection, Secret Detection, Credential Detection, API Key Protection, Environment Variables, Dependency Verification, Package Security, npm Security, pip Security, Supply Chain Security, Socket.dev, Snyk, Prompt Injection Detection, Prompt Injection Protection, Prompt Injection Guard, AI Traces Detection, AI Traces Removal, Curly Quotes, Em Dashes, Smart Quotes, Typography Cleanup, German Umlauts, Language Rules, Code Quality, Code Standards, Code Conventions, Code Review, Pre-commit Hooks, Post-commit Hooks, UserPromptSubmit, PreToolUse, PostToolUse, Stop Hook, Marcel Bich, marcel-bich-claude-marketplace, dogma plugin, rules enforcement plugin
+
+</details>
