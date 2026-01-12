@@ -208,6 +208,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (In, Out, Cached, Total) |
 | `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Total duration, API duration) |
 | `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
+| `CLAUDE_MB_LIMIT_SEPARATORS` | `true` | Show separator lines (black dashes) |
 | `CLAUDE_MB_LIMIT_COLORS` | `true` | Enable colored output |
 | `CLAUDE_MB_LIMIT_PROGRESS` | `true` | Show progress bars |
 | `CLAUDE_MB_LIMIT_RESET` | `true` | Show reset times |
