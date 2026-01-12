@@ -31,7 +31,7 @@ The **enforcement hooks** add a technical layer that blocks or warns about speci
 | `/dogma:lint` | Project-agnostic linting and formatting on staged files (non-interactive) |
 | `/dogma:lint:setup` | Interactive setup for linting/formatting tools |
 | `/dogma:versioning` | Check and sync version numbers across all config files |
-| `/dogma:setup` | Interactive setup for DOGMA-PERMISSIONS.md |
+| `/dogma:permissions` | Create or update DOGMA-PERMISSIONS.md interactively |
 | `/dogma:force` | Interactively collect and apply all CLAUDE rules to the project |
 
 ### Enforcement Hooks
@@ -312,19 +312,19 @@ The first three are enforced by the Git Permissions hook. The last two are enfor
 
 **File search:**
 - Searches upward from current directory for `DOGMA-PERMISSIONS.md`
-- Use `/dogma:setup` to create the file interactively
+- Use `/dogma:permissions` to create the file interactively
 
 **Default behavior:**
 - If no `DOGMA-PERMISSIONS.md` found: all git operations allowed
 - If no `<permissions>` section found: all git operations allowed
 - If specific permission not listed: that operation is allowed
 
-### Setup Command
+### Permissions Command
 
-Creates a `DOGMA-PERMISSIONS.md` file interactively:
+Creates or updates `DOGMA-PERMISSIONS.md` interactively:
 
 ```bash
-/dogma:setup
+/dogma:permissions
 ```
 
 The command asks about each permission with explanations and creates the file with your choices. This is the recommended way to configure dogma permissions, as it keeps them separate from your CLAUDE.md files.
