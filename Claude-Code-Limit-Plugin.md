@@ -27,7 +27,7 @@ cwd: /home/user/projects/my-app
 [wt] main (+15,-3)⎇ feature-branch
 Tokens  -> In: 8  Out: 308  Cached: 105.8k  Total: 316
 Context -> Ctx: 966.2k  Ctx: 48.3%  Ctx(usable): 60.4%
-Session -> Total: 27hr 4m  API: 1hr 14m
+Session -> Total: 27hr4m  API: 1hr14m
 -
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
