@@ -12,23 +12,38 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Colored Progress Bars** - Visual indicators with signal colors based on utilization
 - **Multiple Limits** - 5-hour, 7-day, Opus, Sonnet, and Extra Credits
 - **Reset Times** - Shows exact reset date and time for each limit
+- **CWD Display** - Current working directory
+- **Git Info** - Worktree, changes (+X,-Y), and branch
+- **Context Metrics** - Token count, usable %, and total %
+- **Token Metrics** - In, Out, Cached, Total tokens
+- **Session Info** - Session time, Block time, Style, Cost
 - **Smart Display** - Only shows limits that are available/relevant
 - **Cross-Platform** - Works on Linux, macOS, and WSL2
 
 ## Output Example
 
 ```
+cwd: /home/user/projects/my-app
+[wt] main (+15,-3)⎇ feature-branch
+Ctx: 18.6k  Ctx(u): 11.6%  Ctx: 9.3%
+In: 15.2k  Out: 3.4k  Cached: 12k  Total: 18.6k
+Session: 2hr 15m      Block: 3hr 45m
+
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
 7d Opus [=====-----]  52% reset: 2026-01-09 20:00
-Active Model: Opus 4.5
+Active Model: Opus 4.5 | Style: default | Cost: $2.45
+Session ID: preview-session-id
 ```
 
 With high utilization (colored in terminal):
 ```
+cwd: /home/user/projects/my-app
+[wt] main (+0,-0)⎇ main
+
 5h all [=========-]  85% reset: 2026-01-08 22:00
 7d all [===-------]  35% reset: 2026-01-09 20:00
-Active Model: Opus 4.5
+Active Model: Haiku 4.5 | Style: default | Cost: $0.12
 ```
 
 ## Color Coding
@@ -78,9 +93,25 @@ After installation, add the statusline configuration to `~/.claude/settings.json
 
 **Note:** Restart Claude Code after changing settings.json.
 
-## Combining with ccstatusline
+## Optional: Combining with ccstatusline
 
-If you want to use this plugin together with [ccstatusline](https://www.npmjs.com/package/ccstatusline), you have two options:
+If you want additional customization beyond what limit provides, you can combine it with [ccstatusline](https://www.npmjs.com/package/ccstatusline).
+
+**Important:** Since limit now includes CWD, Git, Context, Tokens, and Session info by default, you should disable duplicate features when using both:
+
+```json
+{
+  "env": {
+    "CLAUDE_MB_LIMIT_CWD": "false",
+    "CLAUDE_MB_LIMIT_GIT": "false",
+    "CLAUDE_MB_LIMIT_CTX": "false",
+    "CLAUDE_MB_LIMIT_TOKENS": "false",
+    "CLAUDE_MB_LIMIT_SESSION": "false"
+  }
+}
+```
+
+You have two setup options:
 
 ### Option A: Automatic Setup (Recommended)
 
@@ -166,11 +197,18 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_OPUS` | `true` | Show Opus limit (if available) |
 | `CLAUDE_MB_LIMIT_SONNET` | `true` | Show Sonnet limit (if available) |
 | `CLAUDE_MB_LIMIT_EXTRA` | `true` | Show extra credits (if used) |
+| `CLAUDE_MB_LIMIT_MODEL` | `true` | Show Active Model with Style and Cost |
+| `CLAUDE_MB_LIMIT_CWD` | `true` | Show current working directory |
+| `CLAUDE_MB_LIMIT_GIT` | `true` | Show git info (worktree, changes, branch) |
+| `CLAUDE_MB_LIMIT_CTX` | `true` | Show context metrics (length, usable %, total %) |
+| `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (In, Out, Cached, Total) |
+| `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Session time, Block time) |
+| `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
 | `CLAUDE_MB_LIMIT_COLORS` | `true` | Enable colored output |
 | `CLAUDE_MB_LIMIT_PROGRESS` | `true` | Show progress bars |
 | `CLAUDE_MB_LIMIT_RESET` | `true` | Show reset times |
 | `CLAUDE_MB_LIMIT_SHOW_ERRORS` | `false` | Show "limit: error" on failures |
-| `CLAUDE_MB_LIMIT_DEBUG` | `false` | Show raw API response for debugging |
+| `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug.log |
 | `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Cache duration in seconds (rate limiting) |
 
 ### Example: Minimal Output
