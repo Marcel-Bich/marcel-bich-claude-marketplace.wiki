@@ -25,7 +25,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+15,-3)⎇ feature-branch
-Tokens -> In: 8  Out: 308  Cached: 105.8k  Total: 316
+Tokens  -> In: 8  Out: 308  Cached: 105.8k  Total: 316
 Context -> Ctx: 966.2k  Ctx: 48.3%  Ctx(usable): 60.4%
 Session -> Total: 27hr 4m  API: 1hr 14m
 -
@@ -37,13 +37,13 @@ Opus | Style: default | Cost: $27.38
 Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164
 ```
 
-Model names are colored: Haiku (white), Sonnet (silver), Opus (gold).
+Model names are colored: Haiku (silver), Sonnet (salmon/pink), Opus (gold).
 
 With high utilization (colored in terminal):
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+0,-0)⎇ main
-Tokens -> In: 10  Out: 3  Cached: 99.7k  Total: 13
+Tokens  -> In: 10  Out: 3  Cached: 99.7k  Total: 13
 Context -> Ctx: 99.7k  Ctx: 49.9%  Ctx(usable): 62.3%
 Session -> Total: 5m  API: 2m
 -
