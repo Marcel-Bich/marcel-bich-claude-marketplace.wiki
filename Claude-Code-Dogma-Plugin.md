@@ -217,7 +217,7 @@ Project-agnostic linting and formatting on staged files.
 ### User Prompt Reminder
 
 Runs at the START of every prompt. Reminds Claude of:
-- Git permissions (from DOGMA-PERMISSIONS.md or CLAUDE.git.md)
+- Git permissions (from DOGMA-PERMISSIONS.md)
 - Language rules (@CLAUDE/CLAUDE.language.md)
 - AI traces rules (@GUIDES/ai-traces.md)
 - Honesty rules (@CLAUDE/CLAUDE.honesty.md)
@@ -258,7 +258,7 @@ Blocks `git add` for:
 
 ### Git Permissions
 
-Checks the permissions section in `DOGMA-PERMISSIONS.md` or `CLAUDE.git.md`:
+Checks the permissions section in `DOGMA-PERMISSIONS.md`:
 ```markdown
 <permissions>
 - [ ] May run `git add` autonomously
@@ -275,13 +275,12 @@ The first three are enforced by the Git Permissions hook. The last two are enfor
 - `[x]` = allowed (proceed)
 - `[ ]` = not allowed (blocked)
 
-**File search order:**
-1. `DOGMA-PERMISSIONS.md` (recommended - dedicated permissions file)
-2. `CLAUDE/CLAUDE.git.md`
-3. `CLAUDE.git.md`
+**File search:**
+- Searches upward from current directory for `DOGMA-PERMISSIONS.md`
+- Use `/dogma:setup` to create the file interactively
 
 **Default behavior:**
-- If no permissions file found: all git operations allowed
+- If no `DOGMA-PERMISSIONS.md` found: all git operations allowed
 - If no `<permissions>` section found: all git operations allowed
 - If specific permission not listed: that operation is allowed
 
