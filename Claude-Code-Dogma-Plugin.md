@@ -31,6 +31,7 @@ The **enforcement hooks** add a technical layer that blocks or warns about speci
 | `/dogma:lint` | Project-agnostic linting and formatting on staged files (non-interactive) |
 | `/dogma:lint:setup` | Interactive setup for linting/formatting tools |
 | `/dogma:versioning` | Check and sync version numbers across all config files |
+| `/dogma:setup` | Interactive setup for DOGMA-PERMISSIONS.md |
 
 ### Enforcement Hooks
 
@@ -216,7 +217,7 @@ Project-agnostic linting and formatting on staged files.
 ### User Prompt Reminder
 
 Runs at the START of every prompt. Reminds Claude of:
-- Git permissions (from CLAUDE.git.md)
+- Git permissions (from DOGMA-PERMISSIONS.md or CLAUDE.git.md)
 - Language rules (@CLAUDE/CLAUDE.language.md)
 - AI traces rules (@GUIDES/ai-traces.md)
 - Honesty rules (@CLAUDE/CLAUDE.honesty.md)
@@ -257,7 +258,7 @@ Blocks `git add` for:
 
 ### Git Permissions
 
-Checks the permissions section in `CLAUDE.git.md`:
+Checks the permissions section in `DOGMA-PERMISSIONS.md` or `CLAUDE.git.md`:
 ```markdown
 <permissions>
 - [ ] May run `git add` autonomously
@@ -275,14 +276,24 @@ The first three are enforced by the Git Permissions hook. The last two are enfor
 - `[ ]` = not allowed (blocked)
 
 **File search order:**
-1. `CLAUDE/CLAUDE.git.md`
-2. `CLAUDE.git.md`
-3. `.claude/CLAUDE.git.md`
+1. `DOGMA-PERMISSIONS.md` (recommended - dedicated permissions file)
+2. `CLAUDE/CLAUDE.git.md`
+3. `CLAUDE.git.md`
 
 **Default behavior:**
-- If no `CLAUDE.git.md` found: all git operations allowed
+- If no permissions file found: all git operations allowed
 - If no `<permissions>` section found: all git operations allowed
 - If specific permission not listed: that operation is allowed
+
+### Setup Command
+
+Creates a `DOGMA-PERMISSIONS.md` file interactively:
+
+```bash
+/dogma:setup
+```
+
+The command asks about each permission with explanations and creates the file with your choices. This is the recommended way to configure dogma permissions, as it keeps them separate from your CLAUDE.md files.
 
 ### File Protection
 
@@ -417,7 +428,7 @@ export CLAUDE_MB_DOGMA_LINT_ON_STOP=false
 export CLAUDE_MB_DOGMA_SKIP_LINT_CHECK=true   # Skip pre-commit lint (set after running /dogma:lint)
 export CLAUDE_MB_DOGMA_AUTO_FORMAT=true       # Enable auto-formatting (default: true)
 
-# Enable debug logging to /tmp/dogma-hooks.log
+# Enable debug logging to /tmp/dogma-debug.log
 export CLAUDE_MB_DOGMA_DEBUG=true
 ```
 
@@ -429,8 +440,8 @@ When hooks cause errors, enable debug logging:
 CLAUDE_MB_DOGMA_DEBUG=true claude
 ```
 
-All hook executions are logged to `/tmp/dogma-hooks.log` with full bash trace (`set -x`).
-View logs: `tail -f /tmp/dogma-hooks.log`
+All hook executions are logged to `/tmp/dogma-debug.log` with full bash trace (`set -x`).
+View logs: `tail -f /tmp/dogma-debug.log`
 
 ### Default Sync Source
 
