@@ -16,7 +16,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Git Info** - Worktree, changes (+X,-Y), and branch
 - **Context Metrics** - Token count, usable %, and total %
 - **Token Metrics** - In, Out, Cached, Total tokens
-- **Session Info** - Session time, Block time, Style, Cost
+- **Session Info** - Total duration, API duration, Style, Cost
 - **Smart Display** - Only shows limits that are available/relevant
 - **Cross-Platform** - Works on Linux, macOS, and WSL2
 
@@ -25,21 +25,25 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+15,-3)⎇ feature-branch
-Ctx: 18.6k  Ctx(u): 11.6%  Ctx: 9.3%
-In: 15.2k  Out: 3.4k  Cached: 12k  Total: 18.6k
-Session: 2hr 15m      Block: 3hr 45m
+In: 8  Out: 308  Cached: 105.8k  Total: 316
+Ctx: 966.2k  Ctx(u): 604.0%  Ctx: 483.1%
+Total: 27hr 4m  API: 1hr 14m
 
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
 7d Opus [=====-----]  52% reset: 2026-01-09 20:00
-Active Model: Opus 4.5 | Style: default | Cost: $2.45
-Session ID: preview-session-id
+Active Model: Opus 4.5 | Style: default | Cost: $27.38
+
+Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164
 ```
 
 With high utilization (colored in terminal):
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+0,-0)⎇ main
+In: 10  Out: 3  Cached: 99.7k  Total: 13
+Ctx: 0  Ctx(u): 0.0%  Ctx: 0.0%
+Total: 5m  API: 2m
 
 5h all [=========-]  85% reset: 2026-01-08 22:00
 7d all [===-------]  35% reset: 2026-01-09 20:00
@@ -202,7 +206,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_GIT` | `true` | Show git info (worktree, changes, branch) |
 | `CLAUDE_MB_LIMIT_CTX` | `true` | Show context metrics (length, usable %, total %) |
 | `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (In, Out, Cached, Total) |
-| `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Session time, Block time) |
+| `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Total duration, API duration) |
 | `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
 | `CLAUDE_MB_LIMIT_COLORS` | `true` | Enable colored output |
 | `CLAUDE_MB_LIMIT_PROGRESS` | `true` | Show progress bars |
