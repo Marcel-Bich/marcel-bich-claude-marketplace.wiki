@@ -131,6 +131,40 @@ This means you can maintain your own customized ruleset while still pulling upda
 /dogma:sync https://github.com/someone/security-rules
 ```
 
+## Force Command
+
+Interactively applies CLAUDE rules to your project with full control.
+
+```bash
+/dogma:force              # Apply to entire project
+/dogma:force src/         # Apply to specific path
+```
+
+### Workflow
+
+The command follows a collect-then-execute pattern:
+
+1. **Select Categories** - Multiple choice of rule categories (Language Rules, Git & AI-Traces, Code Formatting, etc.)
+2. **Review Rules** - Each rule explained with what it does and whether it's enforceable
+3. **Summary** - Full overview of planned changes before any execution
+4. **Execute** - Only after explicit confirmation
+
+### Category Types
+
+| Type | Examples | Behavior |
+|------|----------|----------|
+| Enforceable | Umlauts, Typography, Emojis | Scans files, collects fixes, applies after confirmation |
+| Partially enforceable | Versioning, Testing | Can check/run but may need manual review |
+| Guidance only | YAGNI, KISS, Honesty | Acknowledged but not auto-enforced |
+
+### Key Features
+
+- **No changes until final confirmation** - Safe to explore
+- **Human-friendly names** - "Language Rules" not "CLAUDE.language.md"
+- **Explanations for everything** - What each rule means and what will change
+- **Review mode** - Optionally inspect each fix individually before applying
+- **Cancel at any point** - Full user control throughout
+
 ## Cleanup Command
 
 Finds and fixes AI-typical patterns in your code.
