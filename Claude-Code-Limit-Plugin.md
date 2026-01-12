@@ -25,29 +25,31 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+15,-3)⎇ feature-branch
-In: 8  Out: 308  Cached: 105.8k  Total: 316
-Ctx: 966.2k  Ctx(u): 604.0%  Ctx: 483.1%
-Total: 27hr 4m  API: 1hr 14m
-
+Tokens -> In: 8  Out: 308  Cached: 105.8k  Total: 316
+Context -> Ctx: 966.2k  Ctx: 48.3%  Ctx(usable): 60.4%
+Session -> Total: 27hr 4m  API: 1hr 14m
+-
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
 7d Opus [=====-----]  52% reset: 2026-01-09 20:00
-Active Model: Opus 4.5 | Style: default | Cost: $27.38
-
+Opus | Style: default | Cost: $27.38
+-
 Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164
 ```
+
+Model names are colored: Haiku (white), Sonnet (silver), Opus (gold).
 
 With high utilization (colored in terminal):
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+0,-0)⎇ main
-In: 10  Out: 3  Cached: 99.7k  Total: 13
-Ctx: 0  Ctx(u): 0.0%  Ctx: 0.0%
-Total: 5m  API: 2m
-
+Tokens -> In: 10  Out: 3  Cached: 99.7k  Total: 13
+Context -> Ctx: 99.7k  Ctx: 49.9%  Ctx(usable): 62.3%
+Session -> Total: 5m  API: 2m
+-
 5h all [=========-]  85% reset: 2026-01-08 22:00
 7d all [===-------]  35% reset: 2026-01-09 20:00
-Active Model: Haiku 4.5 | Style: default | Cost: $0.12
+Haiku | Style: default | Cost: $0.12
 ```
 
 ## Color Coding
@@ -201,7 +203,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_OPUS` | `true` | Show Opus limit (if available) |
 | `CLAUDE_MB_LIMIT_SONNET` | `true` | Show Sonnet limit (if available) |
 | `CLAUDE_MB_LIMIT_EXTRA` | `true` | Show extra credits (if used) |
-| `CLAUDE_MB_LIMIT_MODEL` | `true` | Show Active Model with Style and Cost |
+| `CLAUDE_MB_LIMIT_MODEL` | `true` | Show model name (colored), Style and Cost |
 | `CLAUDE_MB_LIMIT_CWD` | `true` | Show current working directory |
 | `CLAUDE_MB_LIMIT_GIT` | `true` | Show git info (worktree, changes, branch) |
 | `CLAUDE_MB_LIMIT_CTX` | `true` | Show context metrics (length, usable %, total %) |
@@ -215,6 +217,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_SHOW_ERRORS` | `false` | Show "limit: error" on failures |
 | `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug.log |
 | `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Cache duration in seconds (rate limiting) |
+| `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
 
 ### Example: Minimal Output
 
