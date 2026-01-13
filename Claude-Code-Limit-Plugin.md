@@ -32,7 +32,7 @@ Session -> Total: 27h4m  API: 1h14m
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
 7d Sonnet [=====-----]  52% reset: 2026-01-09 20:00
-Opus | Style: default | Cost: $27.38
+Opus 4.5 | Style: default | Cost: $27.38
 -
 Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164
 ```
@@ -49,7 +49,7 @@ Session -> Total: 5m     API: 2m
 -
 5h all [=========-]  85% reset: 2026-01-08 22:00
 7d all [===-------]  35% reset: 2026-01-09 20:00
-Haiku | Style: default | Cost: $0.12
+Haiku 3.5 | Style: default | Cost: $0.12
 ```
 
 ## Color Coding
