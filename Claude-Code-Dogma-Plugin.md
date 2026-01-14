@@ -320,7 +320,14 @@ The first three are enforced by the Git Permissions hook. The last two are enfor
 **Default behavior:**
 - If no `DOGMA-PERMISSIONS.md` found: all git operations allowed
 - If no `<permissions>` section found: all git operations allowed
-- If specific permission not listed: that operation is allowed
+
+**Chained commands (v1.28.8+):**
+Also catches git commands in chained expressions:
+- `sed -i ... && git push` - blocked if push not permitted
+- `echo foo ; git commit -m "msg"` - blocked if commit not permitted
+- `test -f file || git add file` - blocked if add not permitted
+
+**Note:** If specific permission not listed, that operation is allowed.
 
 ### Permissions Command
 
@@ -370,12 +377,19 @@ REQUIRED: Verify packages BEFORE installation!
 BLOCKS bash commands AND file reads that could expose tokens/credentials:
 
 **Blocked Bash commands:**
-- `git remote -v` / `git remote show` - tokens can be embedded in remote URLs
-- `env` / `printenv` / `export` - dumps all environment variables
+- `git remote -v` / `git remote --verbose` / `git remote show` - tokens can be embedded in remote URLs
+- `env` / `printenv` / `export` / `set` - dumps all environment variables
 - Direct access to `$GITHUB_TOKEN`, `$API_KEY`, etc.
 - Reading credential files via cat/head/tail (`~/.netrc`, `.git-credentials`, `.env`)
 - `git credential` commands
 - `curl`/`wget` with authorization headers
+
+**Also catches variations (v1.28.8+):**
+- Absolute paths: `/usr/bin/env`, `/usr/bin/git remote -v`
+- Prefixed commands: `sudo env`, `command env`
+- Subshells: `bash -c "env"`
+- Piped commands: `env | head`, `env | grep`
+- Chained commands: `echo foo && git remote -v`
 
 **Blocked Read operations:**
 - Files with sensitive names: `.env`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `id_rsa`, `*.pem`, `*.key`
