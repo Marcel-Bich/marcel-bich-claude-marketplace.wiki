@@ -10,6 +10,12 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
 
+### Third-Party Plugins
+
+| Plugin | Author | Description |
+|--------|--------|-------------|
+| [Get Shit Done](./Claude-Code-Get-Shit-Done-Plugin) | [Lex Christopherson](https://github.com/glittercowboy) | Meta-prompting and spec-driven development system |
+
 ## Requirements
 
 All plugins require:
