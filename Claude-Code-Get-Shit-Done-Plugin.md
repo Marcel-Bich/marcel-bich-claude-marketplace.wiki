@@ -6,7 +6,12 @@ Installer for TÂCHES' Get-Shit-Done workflow system - a meta-prompting, context
 
 ## About
 
-This plugin is an **installer** that clones the original GSD repository to `~/.claude/get-shit-done/`. After setup, you use the original commands directly - this plugin provides no wrappers or modifications.
+This plugin is an **installer** that copies GSD commands and resources to the correct locations:
+
+- `~/.claude/commands/gsd/` (slash commands)
+- `~/.claude/get-shit-done/` (templates, workflows, references)
+
+After setup, you use the original GSD commands directly - this plugin provides no wrappers or modifications.
 
 **Original Repository:** https://github.com/glittercowboy/get-shit-done
 
@@ -16,7 +21,7 @@ This plugin is an **installer** that clones the original GSD repository to `~/.c
 claude plugin install get-shit-done@marcel-bich-claude-marketplace
 ```
 
-Then run once to clone the GSD repository:
+Then run once to install GSD:
 
 ```
 /gsd:setup
@@ -26,10 +31,10 @@ Then run once to clone the GSD repository:
 
 | Command | Description |
 |---------|-------------|
-| `/gsd:setup` | Clone GSD to ~/.claude/get-shit-done/ |
-| `/gsd:uninstall` | Remove GSD from ~/.claude/get-shit-done/ |
+| `/gsd:setup` | Install GSD to ~/.claude/ |
+| `/gsd:uninstall` | Remove GSD from ~/.claude/ |
 
-After setup, use the original GSD commands (e.g., `/new-project`, `/progress`, `/help`).
+After setup, use the GSD commands (e.g., `/gsd:new-project`, `/gsd:progress`, `/gsd:help`).
 
 ## Documentation
 
