@@ -27,6 +27,8 @@ Then run once to install GSD:
 /gsd:setup
 ```
 
+**Important:** Restart Claude Code after setup to load the new commands.
+
 ## Commands
 
 | Command | Description |
