@@ -49,7 +49,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
 | File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `CLAUDE_MB_DOGMA_FILE_PROTECTION` |
 | Dependency Verification | `npm/pip install` | Blocks until package verified | `CLAUDE_MB_DOGMA_DEPENDENCY_VERIFICATION` |
-| Token Protection | `git remote -v`, `env`, etc. | Blocks commands that could expose tokens in output | `CLAUDE_MB_DOGMA_TOKEN_PROTECTION` |
+| Token Protection | `git remote -v`, `env`, Read | Blocks commands/file reads that could expose tokens | `CLAUDE_MB_DOGMA_TOKEN_PROTECTION` |
 | Secrets Detection | Write/Edit | Blocks writing secrets to files | `CLAUDE_MB_DOGMA_SECRETS_DETECTION` |
 | Write/Edit Reminder | Write/Edit | Shows @-references to relevant rules | `CLAUDE_MB_DOGMA_WRITE_EDIT_REMINDER` |
 | Post-Write Validation | After Write/Edit | Warns about AI traces in content | `CLAUDE_MB_DOGMA_POST_WRITE_VALIDATE` |
@@ -367,15 +367,25 @@ REQUIRED: Verify packages BEFORE installation!
 
 ### Token Protection
 
-BLOCKS bash commands that could expose tokens/credentials in output:
+BLOCKS bash commands AND file reads that could expose tokens/credentials:
 
-**Blocked commands:**
+**Blocked Bash commands:**
 - `git remote -v` / `git remote show` - tokens can be embedded in remote URLs
 - `env` / `printenv` / `export` - dumps all environment variables
 - Direct access to `$GITHUB_TOKEN`, `$API_KEY`, etc.
-- Reading credential files (`~/.netrc`, `.git-credentials`, `.env`)
+- Reading credential files via cat/head/tail (`~/.netrc`, `.git-credentials`, `.env`)
 - `git credential` commands
 - `curl`/`wget` with authorization headers
+
+**Blocked Read operations:**
+- Files with sensitive names: `.env`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `id_rsa`, `*.pem`, `*.key`
+- Files containing token patterns (scanned before reading):
+  - GitHub tokens (`ghp_...`)
+  - OpenAI keys (`sk-...`)
+  - Anthropic keys (`sk-ant-...`)
+  - AWS keys (`AKIA...`)
+  - Embedded URL tokens (`x-access-token:...@`)
+  - Private keys (`-----BEGIN PRIVATE KEY-----`)
 
 **Safe alternatives:**
 - Use `git remote` (without `-v`) to list remote names
