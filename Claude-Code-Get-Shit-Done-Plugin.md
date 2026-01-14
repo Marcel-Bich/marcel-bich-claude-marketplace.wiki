@@ -34,7 +34,7 @@ Then run once to install GSD:
 | `/gsd:setup` | Install GSD to ~/.claude/ |
 | `/gsd:uninstall` | Remove GSD from ~/.claude/ |
 
-After setup, use the GSD commands (e.g., `/gsd:new-project`, `/gsd:progress`, `/gsd:help`).
+After setup, use the GSD commands (e.g., `/gsd:new-project`, `/gsd:map-codebase`, `/gsd:help`).
 
 ## Documentation
 
