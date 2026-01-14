@@ -14,7 +14,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 
 | Plugin | Author | Description |
 |--------|--------|-------------|
-| [Get Shit Done](./Claude-Code-Get-Shit-Done-Plugin) | [Lex Christopherson](https://github.com/glittercowboy) | Meta-prompting and spec-driven development system |
+| [Get Shit Done](./Claude-Code-Get-Shit-Done-Plugin) | [TÂCHES](https://github.com/glittercowboy) | Meta-prompting and spec-driven development system |
 
 ## Requirements
 

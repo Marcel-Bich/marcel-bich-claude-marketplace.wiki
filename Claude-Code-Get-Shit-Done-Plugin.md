@@ -1,26 +1,14 @@
 # Get Shit Done Plugin
 
-> Third-party plugin by [Lex Christopherson (TACHES)](https://github.com/glittercowboy)
+> Third-party plugin by [TÂCHES (glittercowboy)](https://github.com/glittercowboy)
 
-Meta-prompting, context engineering and spec-driven development system for Claude Code.
+Installer for TÂCHES' Get-Shit-Done workflow system - a meta-prompting, context engineering and spec-driven development system for Claude Code.
 
 ## About
 
-This is a **wrapper plugin** for convenient marketplace installation. All code and credit belongs to the original author. We only provide the packaging - no modifications have been made.
+This plugin is an **installer** that clones the original GSD repository to `~/.claude/get-shit-done/`. After setup, you use the original commands directly - this plugin provides no wrappers or modifications.
 
 **Original Repository:** https://github.com/glittercowboy/get-shit-done
-
-Thank you, Lex, for building this in the open and inspiring others to dream big and just ship it.
-
-## What it does
-
-GSD (Get Shit Done) solves "context rot" - the quality degradation that happens when Claude fills its context window. It provides:
-
-- Structured project initialization with deep questioning
-- Roadmap and phase-based development
-- State tracking across sessions
-- Subagent orchestration for clean context
-- Atomic git commits
 
 ## Installation
 
@@ -28,7 +16,7 @@ GSD (Get Shit Done) solves "context rot" - the quality degradation that happens 
 claude plugin install get-shit-done@marcel-bich-claude-marketplace
 ```
 
-Then run once:
+Then run once to clone the GSD repository:
 
 ```
 /gsd:setup
@@ -38,13 +26,10 @@ Then run once:
 
 | Command | Description |
 |---------|-------------|
-| `/gsd:setup` | Install resources (run once after plugin install) |
-| `/gsd:new-project` | Start a new project |
-| `/gsd:create-roadmap` | Create project roadmap |
-| `/gsd:progress` | View current progress |
-| `/gsd:help` | Full command reference |
+| `/gsd:setup` | Clone GSD to ~/.claude/get-shit-done/ |
+| `/gsd:uninstall` | Remove GSD from ~/.claude/get-shit-done/ |
 
-See `/gsd:help` for all 27 commands.
+After setup, use the original GSD commands (e.g., `/new-project`, `/progress`, `/help`).
 
 ## Documentation
 
@@ -52,10 +37,10 @@ See `/gsd:help` for all 27 commands.
 
 ## License
 
-MIT - [Lex Christopherson](https://github.com/glittercowboy/get-shit-done/blob/main/LICENSE)
+MIT - [TÂCHES](https://github.com/glittercowboy/get-shit-done/blob/main/LICENSE)
 
 ---
 
-**Tags:** Claude Code, Third Party Plugin, Community Plugin, Project Management, Context Engineering, Meta-Prompting, Spec-Driven Development, GSD, Get Shit Done, TACHES, Lex Christopherson
+**Tags:** Claude Code, Third Party Plugin, Community Plugin, Project Management, Context Engineering, Meta-Prompting, Spec-Driven Development, GSD, Get Shit Done, TÂCHES, glittercowboy
 
-**Original Author:** [Lex Christopherson](https://github.com/glittercowboy)
+**Original Author:** [TÂCHES (glittercowboy)](https://github.com/glittercowboy)
