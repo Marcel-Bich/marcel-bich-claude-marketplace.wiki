@@ -33,6 +33,8 @@ The **enforcement hooks** add a technical layer that blocks or warns about speci
 | `/dogma:versioning` | Check and sync version numbers across all config files |
 | `/dogma:permissions` | Create or update DOGMA-PERMISSIONS.md interactively |
 | `/dogma:force` | Interactively collect and apply all CLAUDE rules to the project |
+| `/dogma:sanitize-git` | Sanitize git history from Claude/AI traces and fix tracking issues |
+| `/dogma:docs-update` | Sync documentation across README files and wiki articles |
 
 ### Enforcement Hooks
 
