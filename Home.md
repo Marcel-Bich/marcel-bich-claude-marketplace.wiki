@@ -9,6 +9,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 | [Dogma](./Claude-Code-Dogma-Plugin) | Rules enforcement and instruction sync for Claude Code |
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
+| [Worktree](./Claude-Code-Worktree-Plugin) | Git Worktree management for parallel agent execution |
 
 ### Third-Party Plugins
 
@@ -40,6 +41,7 @@ Then install plugins:
 claude plugin install dogma@marcel-bich-claude-marketplace
 claude plugin install signal@marcel-bich-claude-marketplace
 claude plugin install limit@marcel-bich-claude-marketplace
+claude plugin install worktree@marcel-bich-claude-marketplace
 ```
 
 Or within a Claude session:
@@ -47,6 +49,7 @@ Or within a Claude session:
 /plugin install dogma@marcel-bich-claude-marketplace
 /plugin install signal@marcel-bich-claude-marketplace
 /plugin install limit@marcel-bich-claude-marketplace
+/plugin install worktree@marcel-bich-claude-marketplace
 ```
 
 **Note:** When using `/plugin` commands within a Claude session, restart Claude afterwards for changes to take effect.
