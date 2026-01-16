@@ -299,19 +299,19 @@ Blocks `git add` for:
 Checks the permissions section in `DOGMA-PERMISSIONS.md`:
 ```markdown
 <permissions>
-- [ ] May run `git add` autonomously
-- [ ] May run `git commit` autonomously
-- [ ] May run `git push` autonomously
-- [ ] May delete files autonomously (rm, unlink, git clean)
-- [ ] Ask before deleting (instead of logging to TO-DELETE.md)
+- [x] May run `git add` autonomously
+- [x] May run `git commit` autonomously
+- [?] May run `git push` autonomously
+- [?] May delete files autonomously (rm, unlink, git clean)
 </permissions>
 ```
 
-The first three are enforced by the Git Permissions hook. The last two are enforced by the File Protection hook.
+The first three are enforced by the Git Permissions hook. The last one is enforced by the File Protection hook.
 
-**Checkbox meanings:**
-- `[x]` = allowed (proceed)
-- `[ ]` = not allowed (blocked)
+**Checkbox meanings (3-state system):**
+- `[x]` = auto (Claude does it automatically)
+- `[?]` = ask (Claude asks for confirmation first)
+- `[ ]` = deny (blocked, manual only)
 
 **File search:**
 - Searches upward from current directory for `DOGMA-PERMISSIONS.md`
@@ -347,15 +347,13 @@ Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
 - `git rm --cached` (untrack but keep local file)
 - `git reset` (unstage changes)
 
-**Three modes based on CLAUDE.git.md checkboxes:**
+**Three modes based on permission marker:**
 
-| Delete Permission | Ask Permission | Behavior |
-|-------------------|----------------|----------|
-| `[x]` May delete | (ignored) | All deletes allowed |
-| `[ ]` May delete | `[ ]` Ask before deleting | Log to TO-DELETE.md (default) |
-| `[ ]` May delete | `[x]` Ask before deleting | Ask user for confirmation |
-
-The default log mode lets Claude continue working without interruption while tracking deletions for manual review. Check "Ask before deleting" if you want Claude to ask for confirmation instead.
+| Marker | Mode | Behavior |
+|--------|------|----------|
+| `[x]` May delete files | auto | All deletes allowed |
+| `[?]` May delete files | ask | Ask user for confirmation |
+| `[ ]` May delete files | deny | Log to TO-DELETE.md (default) |
 
 **TO-DELETE.md format:** Entries are written as checklist items (`- [ ]`), so Checklist Tracking automatically reminds about pending deletions.
 
