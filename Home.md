@@ -9,7 +9,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 | [Dogma](./Claude-Code-Dogma-Plugin) | Rules enforcement and instruction sync for Claude Code |
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
-| [Hydra](./Claude-Code-Hydra-Plugin) | Git Hydra management for parallel agent execution |
+| [Hydra](./Claude-Code-Hydra-Plugin) | Git Worktree management for parallel agent execution |
 
 ### Third-Party Plugins
 
