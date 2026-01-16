@@ -372,6 +372,19 @@ REQUIRED: Verify packages BEFORE installation!
 2. WebFetch: https://snyk.io/advisor/npm-package/some-package
 ```
 
+**Worktree Mode (Hydra Integration):**
+
+When running in a Git worktree (e.g., via `/hydra:spawn`), different rules apply:
+- Packages can only be installed if they exist in the main repo's lockfile
+- Version must match exactly what's in the main repo
+- Supports: npm/pnpm/yarn (package-lock.json, pnpm-lock.yaml, yarn.lock), pip (requirements.lock, poetry.lock, Pipfile.lock), cargo (Cargo.lock)
+
+If lockfile not found or version mismatch:
+```
+BLOCKED in worktree: Package version mismatch with main repo.
+Ask the main agent or user for approval.
+```
+
 ### Token Protection
 
 BLOCKS bash commands AND file reads that could expose tokens/credentials:
@@ -468,6 +481,26 @@ When bumping versions, update BOTH files:
 - `plugins/dogma/plugin.yaml`
 - `plugins/dogma/.claude-plugin/plugin.json`
 ```
+
+## Hydra Integration
+
+Dogma hooks are worktree-aware and work seamlessly with the [Hydra Plugin](./Claude-Code-Hydra-Plugin) for parallel agent execution.
+
+**Hooks with special worktree behavior:**
+
+| Hook | Main Repo | Worktree |
+|------|-----------|----------|
+| Git Permissions | Checks DOGMA-PERMISSIONS.md | Always allowed (isolated) |
+| File Protection | Respects permissions | Always allowed (isolated) |
+| Dependency Verification | Requires security check | Only allows lockfile versions |
+| Git Add Protection | Blocks AI/secret files | Same (still blocks) |
+| Pre-Commit Lint | Requires /dogma:lint | Same (still required) |
+
+**Rationale:**
+- Worktrees are isolated environments - git conflicts are impossible
+- Agents in worktrees should work autonomously without blocking
+- Security-critical checks (secrets, AI files) remain active everywhere
+- Dependency lockfile matching ensures reproducible builds
 
 ## Installation
 

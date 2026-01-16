@@ -19,6 +19,7 @@ Git Worktree management for parallel agent execution - isolated working director
 | `/hydra:parallel` | Start multiple agents in parallel in different worktrees |
 | `/hydra:merge` | Merge worktree branch back (merge or rebase) |
 | `/hydra:cleanup` | Remove already merged worktrees automatically |
+| `/hydra:watch` | Live monitoring of background agents with status table |
 
 ### Why Git Worktrees?
 
@@ -56,7 +57,10 @@ claude plugin install hydra@marcel-bich-claude-marketplace
 /hydra:merge feature-login
 /hydra:merge feature-logout
 
-# 5. Cleanup
+# 5. Monitor progress
+/hydra:watch
+
+# 6. Cleanup
 /hydra:cleanup
 ```
 
@@ -179,6 +183,32 @@ Removes worktrees whose branches have been fully merged.
 - Only removes fully merged branches
 - Asks for confirmation
 - Keeps unmerged worktrees
+
+### /hydra:watch
+
+Live monitoring of all background agents with auto-refresh.
+
+```bash
+/hydra:watch              # Monitor all running agents
+/hydra:watch 5            # Refresh every 5 seconds (default: 3)
+```
+
+**Features:**
+- Auto-refreshing status table
+- Detects blocked agents (permission requests, errors)
+- Shows agent ID, worktree, status, and last activity
+- Prompts user when agents need attention
+
+**Status indicators:**
+- `RUNNING` - Agent is actively working
+- `BLOCKED` - Agent waiting for permission/user input
+- `COMPLETED` - Agent finished successfully
+- `FAILED` - Agent encountered an error
+
+**Exit conditions:**
+- All agents completed
+- User presses Ctrl+C
+- Blocked agent requires intervention
 
 ## Worktree Structure
 
