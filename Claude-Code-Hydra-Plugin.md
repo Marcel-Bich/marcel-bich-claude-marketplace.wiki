@@ -1,4 +1,4 @@
-# Claude Code Worktree Plugin - Parallel Agent Execution
+# Claude Code Hydra Plugin - Parallel Agent Execution
 
 Git Worktree management for parallel agent execution - isolated working directories without Git conflicts.
 
@@ -10,15 +10,15 @@ Git Worktree management for parallel agent execution - isolated working director
 
 | Command | Description |
 |---------|-------------|
-| `/worktree:help` | Show available commands and explain the concept |
-| `/worktree:create` | Create a new worktree with its own branch |
-| `/worktree:list` | Show all Git worktrees of the repository |
-| `/worktree:status` | Detailed status of one or all worktrees |
-| `/worktree:delete` | Safely remove a worktree with confirmation |
-| `/worktree:spawn` | Start an agent in a worktree |
-| `/worktree:parallel` | Start multiple agents in parallel in different worktrees |
-| `/worktree:merge` | Merge worktree branch back (merge or rebase) |
-| `/worktree:cleanup` | Remove already merged worktrees automatically |
+| `/hydra:help` | Show available commands and explain the concept |
+| `/hydra:create` | Create a new worktree with its own branch |
+| `/hydra:list` | Show all Git worktrees of the repository |
+| `/hydra:status` | Detailed status of one or all worktrees |
+| `/hydra:delete` | Safely remove a worktree with confirmation |
+| `/hydra:spawn` | Start an agent in a worktree |
+| `/hydra:parallel` | Start multiple agents in parallel in different worktrees |
+| `/hydra:merge` | Merge worktree branch back (merge or rebase) |
+| `/hydra:cleanup` | Remove already merged worktrees automatically |
 
 ### Why Git Worktrees?
 
@@ -34,7 +34,7 @@ This is perfect for parallel agent execution where each agent needs its own isol
 
 ```bash
 claude plugin marketplace add Marcel-Bich/marcel-bich-claude-marketplace
-claude plugin install worktree@marcel-bich-claude-marketplace
+claude plugin install hydra@marcel-bich-claude-marketplace
 ```
 
 ## Typical Workflow
@@ -43,60 +43,60 @@ claude plugin install worktree@marcel-bich-claude-marketplace
 
 ```bash
 # 1. Create worktrees for features
-/worktree:create feature-login
-/worktree:create feature-logout
+/hydra:create feature-login
+/hydra:create feature-logout
 
 # 2. Start agents in parallel
-/worktree:parallel feature-login:Implement login form | feature-logout:Implement logout button
+/hydra:parallel feature-login:Implement login form | feature-logout:Implement logout button
 
 # 3. Check status
-/worktree:status
+/hydra:status
 
 # 4. Merge when done
-/worktree:merge feature-login
-/worktree:merge feature-logout
+/hydra:merge feature-login
+/hydra:merge feature-logout
 
 # 5. Cleanup
-/worktree:cleanup
+/hydra:cleanup
 ```
 
 ### Single Agent in Worktree
 
 ```bash
 # Create worktree
-/worktree:create bugfix-123
+/hydra:create bugfix-123
 
 # Spawn agent
-/worktree:spawn bugfix-123 Fix the authentication bug in login.ts
+/hydra:spawn bugfix-123 Fix the authentication bug in login.ts
 
 # Check progress
-/worktree:status bugfix-123
+/hydra:status bugfix-123
 
 # Merge and cleanup
-/worktree:merge bugfix-123
-/worktree:delete bugfix-123
+/hydra:merge bugfix-123
+/hydra:delete bugfix-123
 ```
 
 ## Commands Reference
 
-### /worktree:create
+### /hydra:create
 
 Creates a new worktree with a dedicated branch.
 
 ```bash
-/worktree:create feature-name
+/hydra:create feature-name
 ```
 
-- Creates branch `worktree/feature-name`
+- Creates branch `hydra/feature-name`
 - Creates directory `../{repo}-worktrees/feature-name/`
 - Branch starts from current HEAD
 
-### /worktree:list
+### /hydra:list
 
 Shows all worktrees with their paths and branches.
 
 ```bash
-/worktree:list
+/hydra:list
 ```
 
 Output:
@@ -106,74 +106,74 @@ Git Worktrees:
   Path                              Branch              Commit
   ----------------------------------------------------------------
   /home/user/project                main                a1b2c3d
-  /home/user/project-worktrees/a    worktree/feature-a  d4e5f6g
+  /home/user/project-worktrees/a    hydra/feature-a     d4e5f6g
 ```
 
-### /worktree:status
+### /hydra:status
 
 Shows detailed status including uncommitted changes and ahead/behind info.
 
 ```bash
-/worktree:status              # All worktrees
-/worktree:status feature-a    # Specific worktree
+/hydra:status              # All worktrees
+/hydra:status feature-a    # Specific worktree
 ```
 
-### /worktree:delete
+### /hydra:delete
 
 Safely removes a worktree with protection against data loss.
 
 ```bash
-/worktree:delete feature-name
+/hydra:delete feature-name
 ```
 
 - Warns about uncommitted changes
 - Asks for confirmation before deletion
 - Optionally deletes the branch too
 
-### /worktree:spawn
+### /hydra:spawn
 
 Starts a Claude agent in an existing worktree.
 
 ```bash
-/worktree:spawn feature-name Implement the new dashboard component
+/hydra:spawn feature-name Implement the new dashboard component
 ```
 
 - Agent works in isolated directory
 - Agent commits its changes in the worktree
 - Can run in background
 
-### /worktree:parallel
+### /hydra:parallel
 
 Starts multiple agents simultaneously in different worktrees.
 
 ```bash
-/worktree:parallel feature-a:Task A | feature-b:Task B | feature-c:Task C
+/hydra:parallel feature-a:Task A | feature-b:Task B | feature-c:Task C
 ```
 
 - Creates missing worktrees automatically
 - All agents run in parallel
 - Returns agent IDs for tracking
 
-### /worktree:merge
+### /hydra:merge
 
 Merges a worktree branch back into the current branch.
 
 ```bash
-/worktree:merge feature-name         # Default: merge
-/worktree:merge feature-name rebase  # Alternative: rebase
+/hydra:merge feature-name         # Default: merge
+/hydra:merge feature-name rebase  # Alternative: rebase
 ```
 
 - Shows what will be merged before proceeding
 - Handles conflicts with clear instructions
 - Blocks if uncommitted changes in current directory
 
-### /worktree:cleanup
+### /hydra:cleanup
 
 Removes worktrees whose branches have been fully merged.
 
 ```bash
-/worktree:cleanup            # Remove merged worktrees
-/worktree:cleanup --dry-run  # Show what would be removed
+/hydra:cleanup            # Remove merged worktrees
+/hydra:cleanup --dry-run  # Show what would be removed
 ```
 
 - Only removes fully merged branches
@@ -209,7 +209,7 @@ Each worktree has:
 
 1. **One feature per worktree** - Keep worktrees focused
 2. **Commit before merging** - Ensure agent commits its work
-3. **Check status regularly** - Use `/worktree:status` to monitor progress
+3. **Check status regularly** - Use `/hydra:status` to monitor progress
 4. **Cleanup after merging** - Remove merged worktrees to keep things tidy
 5. **Use descriptive names** - `feature-login` is better than `wt1`
 
@@ -242,10 +242,10 @@ Remove the directory first or use a different name.
 
 ## License
 
-MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/worktree/LICENSE) for full terms.
+MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/hydra/LICENSE) for full terms.
 
 ---
 
-**Tags:** Claude Code, Git Worktree, Parallel Agents, Isolation, Branch Management, Multi-Agent, Concurrent Development
+**Tags:** Claude Code, Git Worktree, Parallel Agents, Isolation, Branch Management, Multi-Agent, Concurrent Development, Hydra
 
 **Author:** [Marcel Bich](https://github.com/Marcel-Bich)
