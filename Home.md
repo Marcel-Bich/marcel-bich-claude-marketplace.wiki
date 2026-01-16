@@ -6,7 +6,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 
 | Plugin | Description |
 |--------|-------------|
-| [Dogma](./Claude-Code-Dogma-Plugin) | Rules enforcement and instruction sync for Claude Code |
+| [Dogma](./Claude-Code-Dogma-Plugin) | Opinionated rules enforcement for Claude Code |
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
 | [Hydra](./Claude-Code-Hydra-Plugin) | Git Worktree management for parallel agent execution |
@@ -93,7 +93,7 @@ claude plugin install <plugin>@marcel-bich-claude-marketplace
 # 3. Restart Claude Code
 ```
 
-Replace `<plugin>` with `signal`, `limit`, or `dogma`.
+Replace `<plugin>` with `dogma`, `signal`, `limit`, or `hydra`.
 
 This is a known limitation of the Claude CLI plugin system where the local marketplace clone is not always automatically synced.
 
@@ -107,6 +107,6 @@ MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplac
 
 ---
 
-**Tags:** Claude Code, Anthropic, CLI, Plugins, Productivity, Desktop Notifications, API Usage, Rules Enforcement, WSL, Windows, Linux, macOS
+**Tags:** Claude Code, Anthropic, CLI, Plugins, Productivity, Desktop Notifications, API Usage, Rules Enforcement, Git Worktree, Parallel Agents, WSL, Windows, Linux, macOS
 
 **Author:** [Marcel Bich](https://github.com/Marcel-Bich)
