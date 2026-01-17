@@ -103,6 +103,15 @@ Credo works best with these plugins from marcel-bich-claude-marketplace:
 | **dogma** | Claude instructions sync, linting hooks | Yes |
 | **hydra** | Parallel worktree execution | Optional |
 
+### Automatic Setup
+
+When you run `/credo:psalm`, the preacher automatically:
+
+1. **Checks for required plugins** - If dogma or get-shit-done are missing, offers to install them
+2. **Checks for teachings** - If `CLAUDE/` directory is missing, offers to run `/dogma:sync`
+
+This means new users can simply run `/credo:psalm` and be guided through the complete setup process.
+
 ## The Preacher's Tips
 
 **Worktree settings BEFORE spawn:** When using hydra, configure `.claude/settings.json` in the worktree BEFORE spawning agents.
