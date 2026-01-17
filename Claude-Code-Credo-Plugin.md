@@ -134,10 +134,6 @@ To disable parts of other plugins (e.g., no linting for non-code projects), crea
 
 - [Plugin Directory](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/tree/main/plugins/credo)
 
-## Version
-
-Current version: 0.2.7
-
 ## License
 
 MIT
