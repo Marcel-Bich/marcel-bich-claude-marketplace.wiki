@@ -115,6 +115,6 @@ MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplac
 
 ---
 
-**Tags:** Claude Code, Anthropic, CLI, Plugins, Productivity, Desktop Notifications, API Usage, Rules Enforcement, Git Worktree, Parallel Agents, Documentation Import, Context7, Playwright, WSL, Windows, Linux, macOS
+**Tags:** Claude Code, Anthropic, CLI, Plugins, Productivity, Workflow Guides, Best Practices, Desktop Notifications, API Usage, Rules Enforcement, Git Worktree, Parallel Agents, Documentation Import, Context7, Playwright, WSL, Windows, Linux, macOS
 
 **Author:** [Marcel Bich](https://github.com/Marcel-Bich)
