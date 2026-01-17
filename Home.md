@@ -6,6 +6,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 
 | Plugin | Description |
 |--------|-------------|
+| [Credo](./Claude-Code-Credo-Plugin) | Opinionated workflow guides and best practices |
 | [Dogma](./Claude-Code-Dogma-Plugin) | Opinionated rules enforcement for Claude Code |
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
@@ -39,6 +40,7 @@ Or within a Claude session:
 Then install plugins:
 
 ```bash
+claude plugin install credo@marcel-bich-claude-marketplace
 claude plugin install dogma@marcel-bich-claude-marketplace
 claude plugin install signal@marcel-bich-claude-marketplace
 claude plugin install limit@marcel-bich-claude-marketplace
@@ -48,6 +50,7 @@ claude plugin install import@marcel-bich-claude-marketplace
 
 Or within a Claude session:
 ```
+/plugin install credo@marcel-bich-claude-marketplace
 /plugin install dogma@marcel-bich-claude-marketplace
 /plugin install signal@marcel-bich-claude-marketplace
 /plugin install limit@marcel-bich-claude-marketplace
