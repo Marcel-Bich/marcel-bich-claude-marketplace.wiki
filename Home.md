@@ -46,6 +46,7 @@ claude plugin install signal@marcel-bich-claude-marketplace
 claude plugin install limit@marcel-bich-claude-marketplace
 claude plugin install hydra@marcel-bich-claude-marketplace
 claude plugin install import@marcel-bich-claude-marketplace
+claude plugin install get-shit-done@marcel-bich-claude-marketplace
 ```
 
 Or within a Claude session:
@@ -56,6 +57,7 @@ Or within a Claude session:
 /plugin install limit@marcel-bich-claude-marketplace
 /plugin install hydra@marcel-bich-claude-marketplace
 /plugin install import@marcel-bich-claude-marketplace
+/plugin install get-shit-done@marcel-bich-claude-marketplace
 ```
 
 **Note:** When using `/plugin` commands within a Claude session, restart Claude afterwards for changes to take effect.
