@@ -177,65 +177,6 @@ chmod +x ~/.claude/statusline-mb-combined.sh
 }
 ```
 
-## Local Device Tracking [experimental]
-
-Track usage per device to see which machine contributes how much to your limit.
-
-**Note:** This feature is experimental and may change in future versions.
-
-### Enable Local Tracking
-
-```bash
-export CLAUDE_MB_LIMIT_LOCAL=true
-```
-
-Or in `~/.claude/settings.json`:
-
-```json
-{
-  "env": {
-    "CLAUDE_MB_LIMIT_LOCAL": "true"
-  }
-}
-```
-
-### Local Tracking Configuration
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `CLAUDE_MB_LIMIT_LOCAL` | `false` | Enable local device tracking |
-| `CLAUDE_MB_LIMIT_DEVICE_LABEL` | `$(hostname)` | Custom device label (e.g., "work-laptop") |
-
-### How It Works
-
-1. When enabled, the plugin tracks all API usage in `~/.claude/marcel-bich-claude-marketplace/limit/state.json`
-2. Uses token-based calculation with dynamic calibration for accuracy
-3. Reset-aware: automatically handles 5h/7d window resets (times rounded to nearest hour)
-4. Local progress bars appear directly below their global counterparts with device hostname
-5. Local percentage = your device's share of total tracked usage
-
-### Example Output
-
-```
-5h all [====------] 14% reset: 2026-01-16 22:00
-5h all [===-------] 10% reset: 2026-01-16 22:00 (work-laptop)
-7d all [==--------]  8% reset: 2026-01-20 00:00
-7d all [=---------]  3% reset: 2026-01-20 00:00 (work-laptop)
-7d Opus [=====-----] 52% reset: 2026-01-20 00:00
-```
-
-Each local bar appears directly below its global counterpart with the device name in parentheses. The device name is either the hostname or the custom `CLAUDE_MB_LIMIT_DEVICE_LABEL`.
-
-### Custom Device Label
-
-To use a friendly name instead of hostname for internal tracking:
-
-```bash
-export CLAUDE_MB_LIMIT_DEVICE_LABEL="work-macbook"
-```
-
-This identifies your device in the usage log file. Useful when tracking multiple devices with the same Claude account - the label determines which entries belong to "this" device.
-
 ## Configuration
 
 Configure via environment variables in `~/.claude/settings.json`:
@@ -270,8 +211,6 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Total duration, API duration) |
 | `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
 | `CLAUDE_MB_LIMIT_SEPARATORS` | `true` | Show separator lines (black dashes) |
-| `CLAUDE_MB_LIMIT_LOCAL` | `false` | Enable local device tracking (opt-in) |
-| `CLAUDE_MB_LIMIT_DEVICE_LABEL` | `$(hostname)` | Custom device label for local tracking |
 | `CLAUDE_MB_LIMIT_COLORS` | `true` | Enable colored output |
 | `CLAUDE_MB_LIMIT_PROGRESS` | `true` | Show progress bars |
 | `CLAUDE_MB_LIMIT_RESET` | `true` | Show reset times |
