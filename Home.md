@@ -101,7 +101,7 @@ claude plugin install <plugin>@marcel-bich-claude-marketplace
 # 3. Restart Claude Code
 ```
 
-Replace `<plugin>` with `dogma`, `signal`, `limit`, `hydra`, or `import`.
+Replace `<plugin>` with `credo`, `dogma`, `signal`, `limit`, `hydra`, `import`, or `get-shit-done`.
 
 This is a known limitation of the Claude CLI plugin system where the local marketplace clone is not always automatically synced.
 
