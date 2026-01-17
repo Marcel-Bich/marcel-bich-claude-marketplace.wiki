@@ -35,6 +35,9 @@ The **enforcement hooks** add a technical layer that blocks or warns about speci
 | `/dogma:force` | Interactively collect and apply all CLAUDE rules to the project |
 | `/dogma:sanitize-git` | Sanitize git history from Claude/AI traces and fix tracking issues |
 | `/dogma:docs-update` | Sync documentation across README files and wiki articles |
+| `/dogma:ignore` | Add ignore patterns to multiple locations at once |
+| `/dogma:ignore:audit` | Show which AI patterns are missing from ignore files |
+| `/dogma:ignore:sync-all` | Sync AI patterns from sync.md to all repos (marketplace only) |
 
 ### Enforcement Hooks
 
@@ -249,6 +252,113 @@ Project-agnostic linting and formatting on staged files.
 | `CLAUDE_MB_DOGMA_SKIP_LINT_CHECK` | `false` | Skip pre-commit check (set after lint) |
 | `CLAUDE_MB_DOGMA_AUTO_FORMAT` | `true` | Allow automatic formatting |
 | `CLAUDE_MB_DOGMA_LINT_ON_STOP` | `true` | Run lint on task complete (fallback) |
+
+## Ignore Commands
+
+Manage AI/tool ignore patterns across multiple locations at once.
+
+### /dogma:ignore
+
+Add patterns to `.gitignore` and `.git/info/exclude` interactively.
+
+```bash
+/dogma:ignore .aider*                       # Single pattern
+/dogma:ignore ".aider* .continue* .codeium*" # Multiple patterns
+```
+
+**Workflow:**
+1. Confirm pattern(s) with user
+2. Ask for each location: `.git/info/exclude` (local, unversioned), `.gitignore` (versioned)
+3. Optionally search for parallel repos and add patterns there too
+4. Show summary of all changes
+
+**Example session:**
+```
+User: /dogma:ignore .aider*
+
+Claude: Ich werde folgendes Pattern hinzufuegen:
+- .aider*
+
+Soll ich ".aider*" zu .git/info/exclude hinzufuegen? [J/n]
+User: j
+
+Soll ich ".aider*" zu .gitignore hinzufuegen? [J/n]
+User: n
+
+Soll ich in benachbarten Pfaden nach weiteren Git-Repos suchen? [1/2/3]
+User: 3
+
+Fertig! Pattern .aider* hinzugefuegt zu:
+  [OK] .git/info/exclude
+  [--] .gitignore (uebersprungen)
+```
+
+### /dogma:ignore:audit
+
+Show which AI patterns are missing from ignore files.
+
+```bash
+/dogma:ignore:audit
+```
+
+**Output:**
+```
+Pattern-Audit:
+
+.aider*
+  [OK] .git/info/exclude
+  [!!] .gitignore (FEHLT)
+
+.continue*
+  [!!] .git/info/exclude (FEHLT)
+  [!!] .gitignore (FEHLT)
+
+.codeium*
+  [OK] .git/info/exclude
+  [OK] .gitignore
+
+Zusammenfassung: 3 fehlende Eintraege
+
+Tipp: /dogma:ignore .aider* .continue* zum Hinzufuegen
+```
+
+**Status indicators:**
+- `[OK]` - Pattern is present
+- `[!!]` - Pattern is MISSING
+- `[--]` - File does not exist
+
+Optionally scans parallel repos in the same parent directory.
+
+### /dogma:ignore:sync-all
+
+Sync all AI/tool patterns from `sync.md` to selected local repositories.
+
+```bash
+/dogma:ignore:sync-all
+```
+
+**Note:** This command is only available in the marketplace repository where `plugins/dogma/commands/sync.md` exists.
+
+**Workflow:**
+1. Load patterns from sync.md (categorized: Claude Code, Cursor, Windsurf, Aider, etc.)
+2. Select target repositories (all siblings, specific selection, or custom path)
+3. Add missing patterns to each repo's `.gitignore`
+4. Show summary of changes
+
+**Output:**
+```
+Sync von 45 Patterns aus sync.md
+
+../marcel-bich-claude-ideas:
+  + .aider* (.gitignore)
+  + .continue* (.gitignore)
+  = 2 hinzugefuegt
+
+../web-selecta-7850:
+  = Alle Patterns bereits vorhanden
+
+Gesamt: 2 Patterns zu 1 Repo hinzugefuegt
+```
 
 ## Hook Details
 
