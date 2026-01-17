@@ -13,7 +13,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Multiple Limits** - 5-hour, 7-day, Opus, Sonnet, and Extra Credits
 - **Reset Times** - Shows exact reset date and time for each limit
 - **CWD Display** - Current working directory
-- **Git Info** - Worktree, changes (+X,-Y), and branch
+- **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch
 - **Context Metrics** - Token count, usable %, and total %
 - **Token Metrics** - In, Out, Cached, Total tokens
 - **Session Info** - Total duration, API duration, Style, Cost
@@ -177,9 +177,11 @@ chmod +x ~/.claude/statusline-mb-combined.sh
 }
 ```
 
-## Local Device Tracking (New in v1.6.0)
+## Local Device Tracking [experimental]
 
 Track usage per device to see which machine contributes how much to your limit.
+
+**Note:** This feature is experimental and may change in future versions.
 
 ### Enable Local Tracking
 
@@ -206,10 +208,11 @@ Or in `~/.claude/settings.json`:
 
 ### How It Works
 
-1. When enabled, the plugin tracks all API usage in `~/.claude/limit-local-usage.json`
-2. Each entry records device, timestamp, and token counts (JSONL format)
-3. Local progress bars appear directly below their global counterparts with device name suffix
-4. Local percentage = your device's share of total tracked usage
+1. When enabled, the plugin tracks all API usage in `~/.claude/marcel-bich-claude-marketplace/limit/state.json`
+2. Uses token-based calculation with dynamic calibration for accuracy
+3. Reset-aware: automatically handles 5h/7d window resets (times rounded to nearest hour)
+4. Local progress bars appear directly below their global counterparts with device hostname
+5. Local percentage = your device's share of total tracked usage
 
 ### Example Output
 

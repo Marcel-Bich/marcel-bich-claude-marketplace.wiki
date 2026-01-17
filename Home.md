@@ -10,6 +10,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
 | [Hydra](./Claude-Code-Hydra-Plugin) | Git Worktree management for parallel agent execution |
+| [Import](./Claude-Code-Import-Plugin) | Import external docs locally (bypass AI-blocking sites) |
 
 ### Third-Party Plugins
 
@@ -42,6 +43,7 @@ claude plugin install dogma@marcel-bich-claude-marketplace
 claude plugin install signal@marcel-bich-claude-marketplace
 claude plugin install limit@marcel-bich-claude-marketplace
 claude plugin install hydra@marcel-bich-claude-marketplace
+claude plugin install import@marcel-bich-claude-marketplace
 ```
 
 Or within a Claude session:
@@ -50,6 +52,7 @@ Or within a Claude session:
 /plugin install signal@marcel-bich-claude-marketplace
 /plugin install limit@marcel-bich-claude-marketplace
 /plugin install hydra@marcel-bich-claude-marketplace
+/plugin install import@marcel-bich-claude-marketplace
 ```
 
 **Note:** When using `/plugin` commands within a Claude session, restart Claude afterwards for changes to take effect.
@@ -93,7 +96,7 @@ claude plugin install <plugin>@marcel-bich-claude-marketplace
 # 3. Restart Claude Code
 ```
 
-Replace `<plugin>` with `dogma`, `signal`, `limit`, or `hydra`.
+Replace `<plugin>` with `dogma`, `signal`, `limit`, `hydra`, or `import`.
 
 This is a known limitation of the Claude CLI plugin system where the local marketplace clone is not always automatically synced.
 
@@ -107,6 +110,6 @@ MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplac
 
 ---
 
-**Tags:** Claude Code, Anthropic, CLI, Plugins, Productivity, Desktop Notifications, API Usage, Rules Enforcement, Git Worktree, Parallel Agents, WSL, Windows, Linux, macOS
+**Tags:** Claude Code, Anthropic, CLI, Plugins, Productivity, Desktop Notifications, API Usage, Rules Enforcement, Git Worktree, Parallel Agents, Documentation Import, Context7, Playwright, WSL, Windows, Linux, macOS
 
 **Author:** [Marcel Bich](https://github.com/Marcel-Bich)
