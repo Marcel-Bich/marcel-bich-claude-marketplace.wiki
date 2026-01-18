@@ -12,6 +12,8 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Colored Progress Bars** - Visual indicators with signal colors based on utilization
 - **Multiple Limits** - 5-hour, 7-day, Opus, Sonnet, and Extra Credits
 - **Reset Times** - Shows exact reset date and time for each limit
+- **Highscore Tracking** - Track your highest token usage per plan (enable with `CLAUDE_MB_LIMIT_LOCAL=true`)
+- **LimitAt Achievement** - Discover real plan limits when hitting >95% API usage
 - **CWD Display** - Current working directory
 - **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch
 - **Context Metrics** - Token count, usable %, and total %
@@ -19,6 +21,13 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Session Info** - Total duration, API duration, Style, Cost
 - **Smart Display** - Only shows limits that are available/relevant
 - **Cross-Platform** - Works on Linux, macOS, and WSL2
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `/limit:highscore` | Display all highscores and LimitAt achievements |
+| `/limit:setup` | Configure statusline settings |
 
 ## Output Example
 
@@ -218,6 +227,8 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug.log |
 | `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Cache duration in seconds (rate limiting) |
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
+| `CLAUDE_MB_LIMIT_LOCAL` | `false` | Enable highscore tracking (device-local usage) |
+| `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom device label for highscore display |
 
 ### Example: Minimal Output
 
@@ -235,6 +246,171 @@ To show only the 5-hour percentage without colors or progress bars:
 ```
 
 Output: `5h all  14%`
+
+## Highscore Tracking
+
+Enable highscore tracking with `CLAUDE_MB_LIMIT_LOCAL=true` to measure your local device usage against your personal records.
+
+### The Concept
+
+Instead of complex calibration algorithms, we track the **highest token usage ever measured** on this device:
+
+- **Highscores can only increase, never decrease** - Your record only gets broken by higher usage
+- **Converges to real limit over time** - The more you work, the closer your highscore gets to the real API limit
+- **Separate highscores per plan** - Switching between max20, max5, and pro uses the correct highscore
+- **5h and 7d are independent records** - Each time window has its own highscore
+
+### Why Highscores?
+
+When you share a Claude account across multiple devices, the API shows your **total** usage across all devices. But you cannot know how much of that usage came from YOUR device.
+
+Highscore tracking solves this elegantly:
+- We measure tokens consumed on THIS device
+- We compare against your personal best (highscore)
+- Over time, your highscore converges toward the real limit
+- No complex multi-device calibration needed
+
+### Output with Highscore Enabled
+
+```
+5h all [==--------]  14% reset: 2026-01-08 22:00 [LimitAt:15.2M]
+5h all [=====-----] ~50% reset: 2026-01-08 22:00 [Highest:7.5M] (marcel-TUXEDO)
+7d all [----------]   3% reset: 2026-01-09 20:00
+7d all [=---------]  ~8% reset: 2026-01-09 20:00 [Highest:52.3M] (marcel-TUXEDO)
+```
+
+- **Line 1:** API/User-wide usage (all devices)
+- **Line 2:** Local/Device usage showing `~` prefix (estimated from highscore), your `[Highest:X]` record, and device name
+
+### LimitAt Achievement (Easter-Egg)
+
+When you break your highscore while at **>95% API utilization**, you have effectively discovered the **real limit** of your plan!
+
+```
+5h all [==========]  98% reset: 2026-01-08 22:00 [LimitAt:15.2M]
+```
+
+`[LimitAt:X.XM]` shows the discovered real limit. This is displayed only when:
+1. You set a new highscore AND
+2. Your API utilization is >= 95% at that moment
+
+Think of it as an achievement: "Find the real limit of your plan!"
+
+### State File Format
+
+Highscore data is stored in `~/.claude/limit-highscore-state.json`:
+
+```json
+{
+  "plan": "max20",
+  "highscores": {
+    "max20": {"5h": 5200000, "7d": 52300000},
+    "max5": {"5h": 2100000, "7d": 18700000},
+    "pro": {"5h": 480000, "7d": 3200000},
+    "unknown": {"5h": 1000000, "7d": 10000000}
+  },
+  "limits_at": {
+    "max20": {"5h": 15200000, "7d": null},
+    "max5": {"5h": null, "7d": null},
+    "pro": {"5h": null, "7d": null},
+    "unknown": {"5h": null, "7d": null}
+  },
+  "window_tokens_5h": 2300000,
+  "window_tokens_7d": 8700000,
+  "last_5h_reset": "2026-01-18T04:00:00Z",
+  "last_7d_reset": "2026-01-15T04:00:00Z"
+}
+```
+
+**Fields explained:**
+- `plan` - Current detected plan (from credentials.json)
+- `highscores` - Highest recorded usage per plan, per window
+- `limits_at` - Discovered real limits (only filled when achievement triggered)
+- `window_tokens_*` - Current accumulator for the active window
+- `last_*_reset` - Last known reset time (to detect window resets)
+
+### Plan Detection
+
+The plugin automatically detects your plan from `~/.claude/.credentials.json`:
+
+| Plan | Detection (from rateLimitTier) |
+|------|--------------------------------|
+| max20 | Contains "20x" |
+| max5 | Contains "5x" |
+| pro | Contains "pro" |
+| unknown | Fallback if nothing matches |
+
+Example credential entry:
+```json
+{
+  "claudeAiOauth": {
+    "subscriptionType": "max",
+    "rateLimitTier": "default_claude_max_20x"
+  }
+}
+```
+
+### Default Highscore Values
+
+Conservative starting values (will be exceeded quickly with normal usage):
+
+| Plan | 5h Default | 7d Default |
+|------|-----------|-----------|
+| max20 | 1.0M | 10.0M |
+| max5 | 500K | 5.0M |
+| pro | 200K | 2.0M |
+| unknown | 1.0M | 10.0M |
+
+### Environment Variables for Highscore
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CLAUDE_MB_LIMIT_LOCAL` | `false` | Enable highscore tracking |
+| `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom label shown in statusline |
+
+### /limit:highscore Command
+
+Run `/limit:highscore` to see all your highscores and achievements:
+
+```
+## Highscore Status
+
+**Aktueller Plan:** max20
+
+### Highscores (alle Plaene)
+
+| Plan | 5h Highest | 7d Highest |
+|------|-----------|-----------|
+| max20 | 5.2M | 52.3M |
+| max5 | 2.1M | 18.7M |
+| pro | 480K | 3.2M |
+
+### LimitAt Achievements
+
+| Plan | 5h LimitAt | 7d LimitAt |
+|------|-----------|-----------|
+| max20 | 15.2M | - |
+
+### Aktuelles Window
+
+- 5h: 2.3M tokens
+- 7d: 8.7M tokens
+- Device: marcel-TUXEDO
+```
+
+### FAQ
+
+**Q: What happens when the 5h/7d window resets?**
+A: Window tokens reset to 0. Your highscore remains unchanged.
+
+**Q: What happens when I downgrade my plan (e.g., max20 to pro)?**
+A: The plugin automatically detects the new plan and uses the corresponding highscore. Each plan has its own separate records.
+
+**Q: Can I reset my highscores?**
+A: Delete `~/.claude/limit-highscore-state.json` to start fresh.
+
+**Q: Why is LimitAt not showing?**
+A: LimitAt only appears when you break your highscore at >95% API utilization. Most users never hit this - it is an achievement, not a regular feature.
 
 ## How It Works
 
