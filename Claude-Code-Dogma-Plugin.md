@@ -611,6 +611,10 @@ Dogma hooks are worktree-aware and work seamlessly with the [Hydra Plugin](./Cla
 - Security-critical checks (secrets, AI files) remain active everywhere
 - Dependency lockfile matching ensures reproducible builds
 
+## Requirements
+
+- `jq` - JSON processor (install: `sudo apt install jq`)
+
 ## Installation
 
 ```bash
@@ -677,12 +681,6 @@ The plugin uses a differentiated enforcement strategy:
 | Technically enforceable (git, secrets) | BLOCK | PreToolUse |
 | Partially enforceable (language, AI traces) | REMIND + VALIDATE | PreToolUse + PostToolUse |
 | Not enforceable (honesty, planning) | REMIND only | UserPromptSubmit |
-
-## Requirements
-
-- `jq` for JSON parsing in hooks
-- `bash` for hook scripts
-- Git repository (for git-related hooks)
 
 ## Updating
 

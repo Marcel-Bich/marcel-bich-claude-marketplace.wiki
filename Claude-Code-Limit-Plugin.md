@@ -27,7 +27,6 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 | Command | Description |
 |---------|-------------|
 | `/limit:highscore` | Display all highscores and LimitAt achievements |
-| `/limit:setup` | Configure statusline settings |
 
 ## Output Example
 

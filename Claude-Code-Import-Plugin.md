@@ -104,18 +104,18 @@ version: v2025.4
 Content...
 ```
 
+## Requirements
+
+- Context7 MCP plugin (recommended, for structured docs)
+- Playwright MCP plugin (for blocked sites)
+- WebFetch tool (built-in)
+
 ## Installation
 
 ```bash
 claude plugin marketplace add Marcel-Bich/marcel-bich-claude-marketplace
 claude plugin install import@marcel-bich-claude-marketplace
 ```
-
-## Requirements
-
-- Context7 MCP plugin (recommended, for structured docs)
-- Playwright MCP plugin (for blocked sites)
-- WebFetch tool (built-in)
 
 ## License
 
