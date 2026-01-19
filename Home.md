@@ -12,6 +12,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
 | [Hydra](./Claude-Code-Hydra-Plugin) | Git Worktree management for parallel agent execution |
 | [Import](./Claude-Code-Import-Plugin) | Import external docs locally (bypass AI-blocking sites) |
+| [Marketplace](./Claude-Code-Marketplace-Plugin) | Development tools for local plugin testing |
 
 ### Third-Party Plugins
 
@@ -47,6 +48,7 @@ claude plugin install signal@marcel-bich-claude-marketplace
 claude plugin install limit@marcel-bich-claude-marketplace
 claude plugin install hydra@marcel-bich-claude-marketplace
 claude plugin install import@marcel-bich-claude-marketplace
+claude plugin install marketplace@marcel-bich-claude-marketplace
 claude plugin install get-shit-done@marcel-bich-claude-marketplace
 ```
 
@@ -58,6 +60,7 @@ Or within a Claude session:
 /plugin install limit@marcel-bich-claude-marketplace
 /plugin install hydra@marcel-bich-claude-marketplace
 /plugin install import@marcel-bich-claude-marketplace
+/plugin install marketplace@marcel-bich-claude-marketplace
 /plugin install get-shit-done@marcel-bich-claude-marketplace
 ```
 
