@@ -53,3 +53,10 @@ MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplac
 ---
 
 [Back to Home](./Home)
+
+<details>
+<summary>Keywords / Tags</summary>
+
+Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Development, Claude Code Testing, Claude Code Local Testing, Claude Code Plugin Development, Plugin Testing, Local Plugin, Development Tools, Plugin Backup, Plugin Restore, Plugin Cache, Plugin Development Workflow, Anthropic CLI, Anthropic Plugin, Marcel Bich, marcel-bich-claude-marketplace, marketplace plugin
+
+</details>
