@@ -12,7 +12,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Colored Progress Bars** - Visual indicators with signal colors based on utilization
 - **Multiple Limits** - 5-hour, 7-day, Opus, Sonnet, and Extra Credits
 - **Reset Times** - Shows exact reset date and time for each limit
-- **Highscore Tracking** - Track your highest token usage per plan (enable with `CLAUDE_MB_LIMIT_LOCAL=true`)
+- **Highscore Tracking** - Track your highest token usage per plan (enabled by default)
 - **LimitAt Achievement** - Discover real plan limits when hitting >95% API usage
 - **CWD Display** - Current working directory
 - **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch
@@ -226,7 +226,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug.log |
 | `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Cache duration in seconds (rate limiting) |
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
-| `CLAUDE_MB_LIMIT_LOCAL` | `false` | Enable highscore tracking (device-local usage) |
+| `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking (device-local usage) |
 | `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom device label for highscore display |
 
 ### Example: Minimal Output
@@ -248,7 +248,7 @@ Output: `5h all  14%`
 
 ## Highscore Tracking
 
-Enable highscore tracking with `CLAUDE_MB_LIMIT_LOCAL=true` to measure your local device usage against your personal records.
+Highscore tracking is enabled by default. Disable with `CLAUDE_MB_LIMIT_LOCAL=false` if you don't want device-local tracking.
 
 ### The Concept
 
@@ -364,7 +364,7 @@ Conservative starting values (will be exceeded quickly with normal usage):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLAUDE_MB_LIMIT_LOCAL` | `false` | Enable highscore tracking |
+| `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking |
 | `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom label shown in statusline |
 
 ### /limit:highscore Command
