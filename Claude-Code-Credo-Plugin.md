@@ -26,6 +26,7 @@ Or within a Claude session:
 | Command | Description |
 |---------|-------------|
 | `/credo:psalm` | Interactive guide to available topics and workflows |
+| `/credo:session-init` | Initialize session with main agent workflow instructions |
 
 ## Usage
 
