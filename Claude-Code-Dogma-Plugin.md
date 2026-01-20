@@ -49,7 +49,8 @@ The plugin includes hooks that enforce rules at the technical level:
 | User Prompt Reminder | Every prompt | Reminds of non-enforceable rules | `CLAUDE_MB_DOGMA_PROMPT_REMINDER` |
 | Prompt Intervention | Every prompt | Reminds to suggest skills proactively | `CLAUDE_MB_DOGMA_PROMPT_INTERVENTION` |
 | Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `CLAUDE_MB_DOGMA_CHECKLIST_TRACKING` |
-| Git Add Protection | `git add` | Blocks adding AI files and secrets | `CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION` |
+| Git Add Protection | `git add` | Blocks adding AI files, secrets, and .gitignore-d files | `CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION` |
+| Subagent Enforcement | Bash/Write/Edit | Reminds to delegate to subagents | `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
 | File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `CLAUDE_MB_DOGMA_FILE_PROTECTION` |
 | Dependency Verification | `npm/pip install` | Blocks until package verified | `CLAUDE_MB_DOGMA_DEPENDENCY_VERIFICATION` |
@@ -200,16 +201,17 @@ Interactive 5-step setup for Prettier and related linting tools.
 
 1. **NVM/Node Check** - Verifies Node.js installation, suggests nvm if needed
 2. **Project Analysis** - Detects file types (PHP, Vue, TypeScript, etc.) to determine required plugins
-3. **Dependencies** - Security check for each package before installation (socket.dev/npm audit)
+3. **Dependencies** - Security check for each package before installation (npm audit, TBD: additional security scanning)
 4. **Config Files** - Creates .editorconfig, .prettierrc, .prettierignore based on detected languages
 5. **IDE Configuration** - Configures PhpStorm/WebStorm or VS Code for format-on-save
 
 ### Security First
 
 Before installing any package, the command:
-- Checks package on socket.dev
+- Runs npm audit to check for vulnerabilities
+- (TBD) Checks package on security scanning service
 - Verifies download counts, maintainers, last update
-- Checks for known vulnerabilities
+- (TBD) Checks for known supply chain risks
 - Asks for confirmation before each install
 
 ## Lint Command
@@ -404,6 +406,28 @@ When open tasks are found, reminds Claude to:
 Blocks `git add` for:
 - AI instruction files: `CLAUDE.md`, `CLAUDE.*.md`, `.claude/`
 - Secret files: `.env*`, `*.pem`, `*.key`, `*credentials*`, `id_rsa`
+- Files in `.git/info/exclude` (locally ignored files are intentional)
+
+### Subagent Enforcement
+
+Reminds Claude to delegate work to subagents instead of doing it directly. Triggers on:
+- `Bash` (except read-only commands like `git status`, `ls`, `pwd`)
+- `Write`
+- `Edit`
+
+The reminder includes:
+- Decision flow: user interaction? -> specialized agent? -> general-purpose
+- SUBAGENT CONTEXT RULES for spawning Task:
+  1. Announce before spawning
+  2. Include user's goal/intent
+  3. Specify what is TEST vs REAL work
+  4. List what should NOT be committed
+  5. "Read CLAUDE.md first"
+  6. "NO git push - report back"
+  7. Handoff chain instructions
+  8. **"NEVER add/commit .gitignore-d files"**
+
+**Toggle:** `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION=false`
 
 ### Git Permissions
 
@@ -477,8 +501,8 @@ npm install some-package
 BLOCKED by dogma: dependency verification required
 
 REQUIRED: Verify packages BEFORE installation!
-1. WebFetch: https://socket.dev/npm/package/some-package
-2. WebFetch: https://snyk.io/advisor/npm-package/some-package
+1. Run: npm audit
+2. (TBD) WebFetch: security scanning service URL
 ```
 
 **Worktree Mode (Hydra Integration):**
@@ -710,6 +734,6 @@ MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplac
 <details>
 <summary>Keywords / Tags</summary>
 
-Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Hooks, Claude Code Rules, Claude Code Enforcement, Claude Code Security, Claude Code Git, Claude Code Secrets, Claude Code Dependencies, Claude Code AI Traces, Claude Code Prompt Injection, Claude Code Instructions, Claude Code CLAUDE.md, Claude Code Configuration, Claude Code Settings, Claude Code Customization, Claude Code Workflow, Claude Code Automation, Claude Code Best Practices, Claude Code Guidelines, Claude Code Standards, Claude Code Conventions, Claude Code Linting, Claude Code Validation, Claude Code Protection, Claude Code Safety, Claude Code Guard, Claude Code Filter, Claude Code Block, Claude Code Warn, Claude Code Remind, Claude Code Sync, Claude Code Merge, Claude Code Import, Claude Code Export, Anthropic CLI, Anthropic Plugin, Anthropic Extension, Anthropic Claude, Anthropic AI, AI Agent Rules, AI Agent Guidelines, AI Agent Instructions, AI Agent Configuration, AI Agent Customization, AI Code Assistant, AI Coding, AI Programming, AI Development, LLM Rules, LLM Guidelines, LLM Instructions, LLM Configuration, Git Hooks, Git Protection, Git Security, Git Secrets, Git Credentials, Git Add Protection, Git Commit Protection, Git Push Protection, Secret Detection, Credential Detection, API Key Protection, Environment Variables, Dependency Verification, Package Security, npm Security, pip Security, Supply Chain Security, Socket.dev, Snyk, Prompt Injection Detection, Prompt Injection Protection, Prompt Injection Guard, AI Traces Detection, AI Traces Removal, Curly Quotes, Em Dashes, Smart Quotes, Typography Cleanup, German Umlauts, Language Rules, Code Quality, Code Standards, Code Conventions, Code Review, Pre-commit Hooks, Post-commit Hooks, UserPromptSubmit, PreToolUse, PostToolUse, Stop Hook, Marcel Bich, marcel-bich-claude-marketplace, dogma plugin, rules enforcement plugin
+Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Hooks, Claude Code Rules, Claude Code Enforcement, Claude Code Security, Claude Code Git, Claude Code Secrets, Claude Code Dependencies, Claude Code AI Traces, Claude Code Prompt Injection, Claude Code Instructions, Claude Code CLAUDE.md, Claude Code Configuration, Claude Code Settings, Claude Code Customization, Claude Code Workflow, Claude Code Automation, Claude Code Best Practices, Claude Code Guidelines, Claude Code Standards, Claude Code Conventions, Claude Code Linting, Claude Code Validation, Claude Code Protection, Claude Code Safety, Claude Code Guard, Claude Code Filter, Claude Code Block, Claude Code Warn, Claude Code Remind, Claude Code Sync, Claude Code Merge, Claude Code Import, Claude Code Export, Anthropic CLI, Anthropic Plugin, Anthropic Extension, Anthropic Claude, Anthropic AI, AI Agent Rules, AI Agent Guidelines, AI Agent Instructions, AI Agent Configuration, AI Agent Customization, AI Code Assistant, AI Coding, AI Programming, AI Development, LLM Rules, LLM Guidelines, LLM Instructions, LLM Configuration, Git Hooks, Git Protection, Git Security, Git Secrets, Git Credentials, Git Add Protection, Git Commit Protection, Git Push Protection, Secret Detection, Credential Detection, API Key Protection, Environment Variables, Dependency Verification, Package Security, npm Security, pip Security, Supply Chain Security, Prompt Injection Detection, Prompt Injection Protection, Prompt Injection Guard, AI Traces Detection, AI Traces Removal, Curly Quotes, Em Dashes, Smart Quotes, Typography Cleanup, German Umlauts, Language Rules, Code Quality, Code Standards, Code Conventions, Code Review, Pre-commit Hooks, Post-commit Hooks, UserPromptSubmit, PreToolUse, PostToolUse, Stop Hook, Marcel Bich, marcel-bich-claude-marketplace, dogma plugin, rules enforcement plugin
 
 </details>
