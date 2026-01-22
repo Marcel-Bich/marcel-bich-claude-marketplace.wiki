@@ -75,6 +75,8 @@ The plugin includes hooks that enforce rules at the technical level:
 | Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `CLAUDE_MB_DOGMA_CHECKLIST_TRACKING` |
 | Git Add Protection | `git add` | Blocks adding AI files, secrets, and .gitignore-d files | `CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION` |
 | Subagent Enforcement | Bash/Write/Edit | Reminds to delegate to subagents | `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION` |
+| Model Policy Override | Task (subagent) | Ensures subagents use at least the parent model | Part of Subagent Enforcement |
+| Git Pull Before Push | `git push` | Blocks push if behind remote (prevents data loss) | `CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
 | File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `CLAUDE_MB_DOGMA_FILE_PROTECTION` |
 | Dependency Verification | `npm/pip install` | Blocks until package verified | `CLAUDE_MB_DOGMA_DEPENDENCY_VERIFICATION` |

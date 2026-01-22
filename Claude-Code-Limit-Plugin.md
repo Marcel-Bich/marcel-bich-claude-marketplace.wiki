@@ -10,15 +10,15 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 
 - **Real API Data** - Shows actual utilization from Anthropic's OAuth API (same as `/usage`)
 - **Colored Progress Bars** - Visual indicators with signal colors based on utilization
-- **Multiple Limits** - 5-hour, 7-day, Opus, Sonnet, and Extra Credits
+- **Multiple Limits** - 5-hour, 7-day, Sonnet, and Extra Credits
 - **Reset Times** - Shows exact reset date and time for each limit
 - **Highscore Tracking** - Track your highest token usage per plan (enabled by default)
 - **LimitAt Achievement** - Discover real plan limits when hitting >95% API usage
 - **CWD Display** - Current working directory
 - **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch
-- **Context Metrics** - Token count, usable %, and total %
-- **Token Metrics** - In, Out, Cached, Total tokens
-- **Session Info** - Total duration, API duration, Style, Cost
+- **Context Metrics** - Used tokens, tokens left, context max, context left %
+- **Token Metrics** - Input, Output, Cached, User Tokens
+- **Session Info** - Session duration, API duration, session cost
 - **Smart Display** - Only shows limits that are available/relevant
 - **Cross-Platform** - Works on Linux, macOS, and WSL2
 
@@ -33,14 +33,14 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+15,-3)⎇ feature-branch
-Tokens  -> In: 8         Out: 308       Cached: 105.8k   Total: 316
-Context -> Ctx: 966.2k   Ctx: 48.3%     Ctx(usable): 60.4%
-Session -> Total: 27h4m  API: 1h14m
+Tokens  -> Input: 8         Output: 308       Cached: 105.8k   User Tokens: 316
+Context -> UsedT: 966.2k   TkLeft: 48.3%     CtxMax: 60.4%     ContextLeft: 80.0%
+Session -> Sessn: 27h4m    APIuse: 1h14m    SnCost: $2.50
 -
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
 7d Sonnet [=====-----]  52% reset: 2026-01-09 20:00
-Opus 4.5 | Style: default | Cost: $27.38
+Opus 4.5 | Style: default | LifetimeTotal: 15.2M $27.38 | Device: my-desktop
 -
 Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164
 ```
@@ -51,13 +51,13 @@ With high utilization (colored in terminal):
 ```
 cwd: /home/user/projects/my-app
 [wt] main (+0,-0)⎇ main
-Tokens  -> In: 10        Out: 3         Cached: 99.7k    Total: 13
-Context -> Ctx: 99.7k    Ctx: 49.9%     Ctx(usable): 62.3%
-Session -> Total: 5m     API: 2m
+Tokens  -> Input: 10        Output: 3         Cached: 99.7k    User Tokens: 13
+Context -> UsedT: 99.7k    TkLeft: 49.9%     CtxMax: 62.3%     ContextLeft: 80.0%
+Session -> Sessn: 5m    APIuse: 2m    SnCost: $0.12
 -
 5h all [=========-]  85% reset: 2026-01-08 22:00
 7d all [===-------]  35% reset: 2026-01-09 20:00
-Haiku 3.5 | Style: default | Cost: $0.12
+Sonnet 4 | Style: default | LifetimeTotal: 200.5k $0.12 | Device: my-desktop
 ```
 
 ## Color Coding
@@ -76,7 +76,6 @@ Haiku 3.5 | Style: default | Cost: $0.12
 |-------|-------------|------------|
 | 5h all | 5-hour rolling window (all models) | Always |
 | 7d all | 7-day rolling window (all models) | Always (if available) |
-| 7d Opus | 7-day Opus-specific limit | Only if you have Opus usage |
 | 7d Sonnet | 7-day Sonnet-specific limit | Only if utilization > 0 |
 | Extra | Extra usage credits | Only if enabled AND used > $0 |
 
@@ -208,15 +207,14 @@ Configure via environment variables in `~/.claude/settings.json`:
 |----------|---------|-------------|
 | `CLAUDE_MB_LIMIT_5H` | `true` | Show 5-hour limit |
 | `CLAUDE_MB_LIMIT_7D` | `true` | Show 7-day limit |
-| `CLAUDE_MB_LIMIT_OPUS` | `true` | Show Opus limit (if available) |
 | `CLAUDE_MB_LIMIT_SONNET` | `true` | Show Sonnet limit (if available) |
 | `CLAUDE_MB_LIMIT_EXTRA` | `true` | Show extra credits (if used) |
-| `CLAUDE_MB_LIMIT_MODEL` | `true` | Show model name (colored), Style and Cost |
+| `CLAUDE_MB_LIMIT_MODEL` | `true` | Show model name (colored), Style, LifetimeTotal, and Device |
 | `CLAUDE_MB_LIMIT_CWD` | `true` | Show current working directory |
 | `CLAUDE_MB_LIMIT_GIT` | `true` | Show git info (worktree, changes, branch) |
-| `CLAUDE_MB_LIMIT_CTX` | `true` | Show context metrics (length, usable %, total %) |
-| `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (In, Out, Cached, Total) |
-| `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Total duration, API duration) |
+| `CLAUDE_MB_LIMIT_CTX` | `true` | Show context metrics (UsedT, TkLeft, CtxMax, ContextLeft) |
+| `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (Input, Output, Cached, User Tokens) |
+| `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Sessn, APIuse, SnCost) |
 | `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
 | `CLAUDE_MB_LIMIT_SEPARATORS` | `true` | Show separator lines (black dashes) |
 | `CLAUDE_MB_LIMIT_COLORS` | `true` | Enable colored output |
@@ -273,13 +271,13 @@ Highscore tracking solves this elegantly:
 
 ```
 5h all [==--------]  14% reset: 2026-01-08 22:00 [LimitAt:15.2M]
-5h all [=====-----] ~50% reset: 2026-01-08 22:00 [Highest:7.5M] (marcel-TUXEDO)
+5h all [=====-----] ~50% reset: 2026-01-08 22:00 [Highest:7.5M/15.2M] (my-desktop)
 7d all [----------]   3% reset: 2026-01-09 20:00
-7d all [=---------]  ~8% reset: 2026-01-09 20:00 [Highest:52.3M] (marcel-TUXEDO)
+7d all [=---------]  ~8% reset: 2026-01-09 20:00 [Highest:4.2M/52.3M] (my-desktop)
 ```
 
 - **Line 1:** API/User-wide usage (all devices)
-- **Line 2:** Local/Device usage showing `~` prefix (estimated from highscore), your `[Highest:X]` record, and device name
+- **Line 2:** Local/Device usage showing `~` prefix (estimated from highscore), your `[Highest:current/record]`, and device name
 
 ### LimitAt Achievement (Easter-Egg)
 
@@ -297,7 +295,7 @@ Think of it as an achievement: "Find the real limit of your plan!"
 
 ### State File Format
 
-Highscore data is stored in `~/.claude/limit-highscore-state.json`:
+Highscore data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-highscore-state.json`:
 
 ```json
 {
@@ -394,7 +392,7 @@ Run `/limit:highscore` to see all your highscores and achievements:
 
 - 5h: 2.3M tokens
 - 7d: 8.7M tokens
-- Device: marcel-TUXEDO
+- Device: my-desktop
 ```
 
 ### FAQ
@@ -406,10 +404,33 @@ A: Window tokens reset to 0. Your highscore remains unchanged.
 A: The plugin automatically detects the new plan and uses the corresponding highscore. Each plan has its own separate records.
 
 **Q: Can I reset my highscores?**
-A: Delete `~/.claude/limit-highscore-state.json` to start fresh.
+A: Delete `~/.claude/marcel-bich-claude-marketplace/limit/limit-highscore-state.json` to start fresh.
 
 **Q: Why is LimitAt not showing?**
 A: LimitAt only appears when you break your highscore at >95% API utilization. Most users never hit this - it is an achievement, not a regular feature.
+
+## Average Display
+
+The plugin shows rolling averages for each limit line (enabled by default).
+
+### Output
+
+```
+5h all [==--------]  14% reset: 2026-01-08 22:00 [Average:12%/15%]
+7d all [----------]   3% reset: 2026-01-09 20:00 [Average:5%/8%]
+```
+
+The format is `[Average:LOCAL%/API%]`:
+- **LOCAL%** - Average utilization from this device (24h window for 5h, 7d window for 7d)
+- **API%** - Average utilization from the API (all devices)
+
+### Configuration
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CLAUDE_MB_LIMIT_AVERAGE` | `true` | Show average display |
+
+History data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-history.jsonl`.
 
 ## How It Works
 

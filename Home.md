@@ -7,7 +7,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 | Plugin | Description |
 |--------|-------------|
 | [Credo](./Claude-Code-Credo-Plugin) | Opinionated workflow guides and best practices |
-| [Dogma](./Claude-Code-Dogma-Plugin) | Opinionated rules enforcement for Claude Code |
+| [Dogma](./Claude-Code-Dogma-Plugin) | Intelligent rules sync with enforcement hooks |
 | [Hydra](./Claude-Code-Hydra-Plugin) | Git Worktree management for parallel agent execution |
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |
 | [Limit](./Claude-Code-Limit-Plugin) | Live API usage display in statusline |
@@ -23,8 +23,9 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 ## Requirements
 
 All plugins require:
-- `jq` - JSON processor (install: `sudo apt install jq`)
-- **Windows:** WSL2 required (native Windows/PowerShell not supported)
+- `jq` - JSON processor (install: `sudo apt install jq` / `brew install jq`)
+- **Supported:** Linux, macOS, WSL2
+- **Not supported:** Native Windows / PowerShell (use WSL2 instead)
 
 ## Installation
 
