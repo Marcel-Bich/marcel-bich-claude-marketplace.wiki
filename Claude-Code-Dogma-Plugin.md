@@ -75,7 +75,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `CLAUDE_MB_DOGMA_CHECKLIST_TRACKING` |
 | Git Add Protection | `git add` | Blocks adding AI files, secrets, and .gitignore-d files | `CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION` |
 | Subagent Enforcement | Bash/Write/Edit | Reminds to delegate to subagents | `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION` |
-| Model Policy Override | Task (subagent) | Ensures subagents use at least the parent model | Part of Subagent Enforcement |
+| Model Policy Override | Task (subagent) | Ensures subagents use at least the parent model | `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL`, `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE` |
 | Git Pull Before Push | `git push` | Blocks push if behind remote (prevents data loss) | `CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
 | File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `CLAUDE_MB_DOGMA_FILE_PROTECTION` |
@@ -455,6 +455,28 @@ The reminder includes:
 
 **Toggle:** `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION=false`
 
+### Model Policy Override
+
+Ensures subagents run at the correct model tier. Triggers on `Task` tool calls. Three behaviors:
+
+**1. Built-in Agent Inheritance** (`CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=true`, default)
+Built-in agents (Explore, Plan, Bash, etc. - those without a colon in agent type) inherit the parent model from `~/.claude/settings.json` instead of using their default.
+
+**2. Downgrade Protection** (`CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=false`, default)
+When a subagent explicitly specifies a lower-tier model than the parent, the explicit model is overridden to match the parent. Prevents cost-saving downgrades that contradict user configuration.
+
+**3. Anthropic Plugin Model Selection**
+Non-built-in agents (plugins with `:` in name) without an explicit model get the parent model assigned if no model was specified.
+
+**Model Ranking** (highest to lowest):
+1. opus
+2. sonnet
+3. haiku
+
+**Toggle:**
+- `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false` - Skip model enforcement for built-in agents
+- `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=true` - Allow explicit downgrades below parent model
+
 ### Git Permissions
 
 Checks the permissions section in `DOGMA-PERMISSIONS.md`:
@@ -702,6 +724,10 @@ export CLAUDE_MB_DOGMA_LINT_ON_STOP=false
 # Feature flags (not hooks)
 export CLAUDE_MB_DOGMA_SKIP_LINT_CHECK=true   # Skip pre-commit lint (set after running /dogma:lint)
 export CLAUDE_MB_DOGMA_AUTO_FORMAT=true       # Enable auto-formatting (default: true)
+
+# Model Policy (not on/off hooks - they control behavior)
+export CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false  # Don't force parent model on built-in agents
+export CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=true   # Allow explicit model downgrades below parent
 
 # Enable debug logging to /tmp/dogma-debug.log
 export CLAUDE_MB_DOGMA_DEBUG=true
