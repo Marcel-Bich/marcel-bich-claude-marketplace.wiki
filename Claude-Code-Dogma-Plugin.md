@@ -74,8 +74,10 @@ The plugin includes hooks that enforce rules at the technical level:
 | Prompt Intervention | Every prompt | Reminds to suggest skills proactively | `CLAUDE_MB_DOGMA_PROMPT_INTERVENTION` |
 | Checklist Tracking | Every prompt | Scans for open checklists, reminds to ask before checking off | `CLAUDE_MB_DOGMA_CHECKLIST_TRACKING` |
 | Git Add Protection | `git add` | Blocks adding AI files, secrets, and .gitignore-d files | `CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION` |
-| Subagent Enforcement | Bash/Write/Edit | Reminds to delegate to subagents | `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION` |
+| Subagent Suggestion | UserPromptSubmit | Reminds to delegate to subagents | `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION` |
+| Subagent Enforcement | Bash/Write/Edit | Blocks direct work, enforces delegation | `CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT` |
 | Model Policy Override | Task (subagent) | Ensures subagents use at least the parent model | `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL`, `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE` |
+| Review Trigger | Write/Edit (post) | Reminds to spawn reviewer when configured | `CLAUDE_MB_DOGMA_REVIEW_TRIGGER` |
 | Git Pull Before Push | `git push` | Blocks push if behind remote (prevents data loss) | `CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
 | File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `CLAUDE_MB_DOGMA_FILE_PROTECTION` |
@@ -88,6 +90,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Version Sync Check | Task complete | Warns if plugin.yaml/json versions mismatch | `CLAUDE_MB_DOGMA_VERSION_SYNC` |
 | Pre-Commit Lint | `git commit` | Blocks commit until /dogma:lint is run | `CLAUDE_MB_DOGMA_PRE_COMMIT_LINT` |
 | Lint on Stop | Task complete | Runs lint check as fallback | `CLAUDE_MB_DOGMA_LINT_ON_STOP` |
+| Checklist Reminder | Stop | Reminds about open checklists in project | `CLAUDE_MB_DOGMA_CHECKLIST_REMINDER` |
 
 ### Token Usage
 
@@ -434,12 +437,9 @@ Blocks `git add` for:
 - Secret files: `.env*`, `*.pem`, `*.key`, `*credentials*`, `id_rsa`
 - Files in `.git/info/exclude` (locally ignored files are intentional)
 
-### Subagent Enforcement
+### Subagent Suggestion
 
-Reminds Claude to delegate work to subagents instead of doing it directly. Triggers on:
-- `Bash` (except read-only commands like `git status`, `ls`, `pwd`)
-- `Write`
-- `Edit`
+Reminds Claude to delegate work to subagents instead of doing it directly. Triggers on UserPromptSubmit.
 
 The reminder includes:
 - Decision flow: user interaction? -> specialized agent? -> general-purpose
@@ -454,6 +454,14 @@ The reminder includes:
   8. **"NEVER add/commit .gitignore-d files"**
 
 **Toggle:** `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION=false`
+
+### Subagent Enforcement
+
+Blocks direct implementation work (Bash/Write/Edit) and enforces delegation to subagents. Triggers on PreToolUse for Bash, Write, Edit.
+
+Unlike Subagent Suggestion (which only reminds), this hook actively blocks tool use until delegation is confirmed.
+
+**Toggle:** `CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT=false`
 
 ### Model Policy Override
 
@@ -476,6 +484,26 @@ Non-built-in agents (plugins with `:` in name) without an explicit model get the
 **Toggle:**
 - `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false` - Skip model enforcement for built-in agents
 - `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=true` - Allow explicit downgrades below parent model
+
+### Checklist Reminder
+
+Reminds about open checklists when a session ends. Triggers on Stop.
+
+Scans the project for files containing unchecked items (`[ ]`) in .md, .txt, and .todo files. If found, suggests spawning a checklist-manager agent to scan and update them.
+
+**Toggle:** `CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false`
+
+### Review Trigger
+
+Reminds to spawn a code reviewer after Write/Edit operations. Triggers as PostToolUse on Write and Edit.
+
+Only activates when `DOGMA-PERMISSIONS.md` has review configured:
+- `[x] nach Umsetzung` or `[x] after implementation`
+- Or a `## Workflow` section with `[x].*review`
+
+Suggests spawning: code-reviewer, silent-failure-hunter, or type-design-analyzer.
+
+**Toggle:** `CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false`
 
 ### Git Permissions
 
@@ -723,7 +751,14 @@ export CLAUDE_MB_DOGMA_LINT_ON_STOP=false
 
 # Feature flags (not hooks)
 export CLAUDE_MB_DOGMA_SKIP_LINT_CHECK=true   # Skip pre-commit lint (set after running /dogma:lint)
-export CLAUDE_MB_DOGMA_AUTO_FORMAT=true       # Enable auto-formatting (default: true)
+export CLAUDE_MB_DOGMA_AUTO_FORMAT=false      # Disable auto-formatting in /dogma:lint
+
+# Additional toggles
+export CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION=false
+export CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT=false
+export CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH=false
+export CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false
+export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
 
 # Model Policy (not on/off hooks - they control behavior)
 export CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false  # Don't force parent model on built-in agents
