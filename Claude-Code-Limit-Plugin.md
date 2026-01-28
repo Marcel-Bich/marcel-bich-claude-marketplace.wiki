@@ -42,7 +42,7 @@ Session -> Sessn: 27h4m    APIuse: 1h14m    SnCost: $2.50
 7d Sonnet [=====-----]  52% reset: 2026-01-09 20:00
 Opus 4.5 | Style: default | LifetimeTotal: 15.2M $27.38 | Device: my-desktop
 -
-Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164
+Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164    Profile: .claude
 ```
 
 Model names are colored: Haiku (silver), Sonnet (salmon/pink), Opus (gold).
@@ -216,6 +216,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (Input, Output, Cached, User Tokens) |
 | `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Sessn, APIuse, SnCost) |
 | `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
+| `CLAUDE_MB_LIMIT_PROFILE` | `true` | Show active profile name (e.g., `.claude-work`) |
 | `CLAUDE_MB_LIMIT_SEPARATORS` | `true` | Show separator lines (black dashes) |
 | `CLAUDE_MB_LIMIT_COLORS` | `true` | Enable colored output |
 | `CLAUDE_MB_LIMIT_PROGRESS` | `true` | Show progress bars |
