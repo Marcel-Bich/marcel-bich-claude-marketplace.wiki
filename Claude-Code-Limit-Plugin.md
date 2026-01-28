@@ -226,6 +226,27 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
 | `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking (device-local usage) |
 | `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom device label for highscore display |
+| `CLAUDE_CONFIG_DIR` | `~/.claude` | Base directory for Claude config (multi-account support) |
+
+### Multi-Account Support
+
+If you use multiple Claude accounts (e.g., personal and work), you can run separate profiles by setting `CLAUDE_CONFIG_DIR`:
+
+```bash
+# Work account
+export CLAUDE_CONFIG_DIR=~/.claude-work
+claude
+
+# Personal account (default)
+claude
+```
+
+Each profile gets its own:
+- Credentials (`$CLAUDE_CONFIG_DIR/.credentials.json`)
+- Highscore state (`$CLAUDE_CONFIG_DIR/marcel-bich-claude-marketplace/limit/`)
+- History data
+
+This is useful when you want separate usage tracking per account.
 
 ### Example: Minimal Output
 
