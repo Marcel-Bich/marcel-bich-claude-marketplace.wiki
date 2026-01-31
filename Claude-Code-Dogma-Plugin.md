@@ -473,8 +473,8 @@ Built-in agents (Explore, Plan, Bash, etc. - those without a colon in agent type
 **2. Downgrade Protection** (`CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=false`, default)
 When a subagent explicitly specifies a lower-tier model than the parent, the explicit model is overridden to match the parent. Prevents cost-saving downgrades that contradict user configuration.
 
-**3. Anthropic Plugin Model Selection**
-Non-built-in agents (plugins with `:` in name) without an explicit model get the parent model assigned if no model was specified.
+**3. Force Parent Model for All Plugins** (`CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=true`, default)
+When enabled, ALL plugins (not just Anthropic) use the parent model from `~/.claude/settings.json`. This guarantees your model preference overrides any plan file recommendations or plugin defaults.
 
 **Model Ranking** (highest to lowest):
 1. opus
@@ -482,6 +482,7 @@ Non-built-in agents (plugins with `:` in name) without an explicit model get the
 3. haiku
 
 **Toggle:**
+- `CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=false` - Only enforce for Anthropic plugins (old behavior)
 - `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false` - Skip model enforcement for built-in agents
 - `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=true` - Allow explicit downgrades below parent model
 
@@ -761,6 +762,7 @@ export CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false
 export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
 
 # Model Policy (not on/off hooks - they control behavior)
+export CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=false     # Only enforce for Anthropic plugins (default: true = all plugins)
 export CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false  # Don't force parent model on built-in agents
 export CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=true   # Allow explicit model downgrades below parent
 
