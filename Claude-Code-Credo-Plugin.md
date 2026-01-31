@@ -25,12 +25,20 @@ Or within a Claude session:
 
 | Command | Description |
 |---------|-------------|
-| `/credo:setup` | Set up Claude Code with recommended workflows and plugins (alias for psalm) |
-| `/credo:psalm` | Interactive guide to available topics and workflows |
+| `/credo:setup` | Set up Claude Code with plugins, instructions, and project structure |
+| `/credo:psalm` | Interactive guide to available topics and workflows (runs setup first) |
 | `/credo:session-init` | Initialize session with main agent workflow instructions |
 
 ## Usage
 
+**For new projects or first-time setup:**
+```
+/credo:setup
+```
+
+This handles plugin installation, Claude instructions sync, and project initialization.
+
+**For exploring topics and workflows:**
 Run `/credo:psalm` to get an interactive menu:
 
 ```
