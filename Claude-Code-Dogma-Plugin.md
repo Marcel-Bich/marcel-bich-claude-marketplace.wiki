@@ -76,7 +76,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Git Add Protection | `git add` | Blocks adding AI files, secrets, and .gitignore-d files | `CLAUDE_MB_DOGMA_GIT_ADD_PROTECTION` |
 | Subagent Suggestion | UserPromptSubmit | Reminds to delegate to subagents | `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION` |
 | Subagent Enforcement | Bash/Write/Edit | Blocks direct work, enforces delegation | `CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT` |
-| Model Policy Override | Task (subagent) | Ensures subagents use at least the parent model | `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL`, `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE` |
+| Model Policy Override | Task (subagent) | Ensures subagents use at least the parent model | `CLAUDE_MB_DOGMA_MODEL_POLICY`, `CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL`, `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL`, `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE` |
 | Review Trigger | Write/Edit (post) | Reminds to spawn reviewer when configured | `CLAUDE_MB_DOGMA_REVIEW_TRIGGER` |
 | Git Pull Before Push | `git push` | Blocks push if behind remote (prevents data loss) | `CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
@@ -465,23 +465,34 @@ Unlike Subagent Suggestion (which only reminds), this hook actively blocks tool 
 
 ### Model Policy Override
 
-Ensures subagents run at the correct model tier. Triggers on `Task` tool calls. Three behaviors:
+Ensures subagents run at the correct model tier. Triggers on `Task` tool calls.
+
+**Toggle:** `CLAUDE_MB_DOGMA_MODEL_POLICY=false` disables the entire model enforcement hook.
+
+**Model detection** checks settings in priority order:
+1. Project-local settings (`.claude/settings.local.json`)
+2. Project settings (`.claude/settings.json`)
+3. Global settings (`~/.claude/settings.json`)
+4. Fallback: `opus` (safest default -- never downgrade by accident)
+
+Three enforcement behaviors:
 
 **1. Built-in Agent Inheritance** (`CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=true`, default)
-Built-in agents (Explore, Plan, Bash, etc. - those without a colon in agent type) inherit the parent model from `~/.claude/settings.json` instead of using their default.
+Built-in agents (Explore, Plan, Bash, etc. - those without a colon in agent type) inherit the parent model instead of using their default.
 
 **2. Downgrade Protection** (`CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=false`, default)
 When a subagent explicitly specifies a lower-tier model than the parent, the explicit model is overridden to match the parent. Prevents cost-saving downgrades that contradict user configuration.
 
 **3. Force Parent Model for All Plugins** (`CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=true`, default)
-When enabled, ALL plugins (not just Anthropic) use the parent model from `~/.claude/settings.json`. This guarantees your model preference overrides any plan file recommendations or plugin defaults.
+When enabled, ALL plugins (not just Anthropic) use the parent model. This guarantees your model preference overrides any plan file recommendations or plugin defaults.
 
 **Model Ranking** (highest to lowest):
 1. opus
 2. sonnet
 3. haiku
 
-**Toggle:**
+**Toggles:**
+- `CLAUDE_MB_DOGMA_MODEL_POLICY=false` - Disable entire model enforcement hook
 - `CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=false` - Only enforce for Anthropic plugins (old behavior)
 - `CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false` - Skip model enforcement for built-in agents
 - `CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=true` - Allow explicit downgrades below parent model
@@ -760,8 +771,9 @@ export CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT=false
 export CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH=false
 export CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false
 export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
+export CLAUDE_MB_DOGMA_MODEL_POLICY=false
 
-# Model Policy (not on/off hooks - they control behavior)
+# Model Policy behavior (these control HOW model enforcement works, not IF)
 export CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=false     # Only enforce for Anthropic plugins (default: true = all plugins)
 export CLAUDE_MB_DOGMA_BUILTIN_INHERIT_MODEL=false  # Don't force parent model on built-in agents
 export CLAUDE_MB_DOGMA_ALLOW_MODEL_DOWNGRADE=true   # Allow explicit model downgrades below parent
