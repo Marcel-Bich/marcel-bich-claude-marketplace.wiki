@@ -608,7 +608,7 @@ Ask the main agent or user for approval.
 
 ### Token Protection
 
-BLOCKS bash commands AND file reads that could expose tokens/credentials:
+BLOCKS bash commands, file reads, AND code searches that could expose tokens/credentials:
 
 **Blocked Bash commands:**
 - `git remote -v` / `git remote --verbose` / `git remote show` - tokens can be embedded in remote URLs
@@ -624,6 +624,10 @@ BLOCKS bash commands AND file reads that could expose tokens/credentials:
 - Subshells: `bash -c "env"`
 - Piped commands: `env | head`, `env | grep`
 - Chained commands: `echo foo && git remote -v`
+
+**Blocked Grep operations (v1.34.3+):**
+- Searching in sensitive files: `.env`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `id_rsa`, `*.pem`, `*.key`
+- Prevents using the Grep tool to extract secrets from credential files
 
 **Blocked Read operations:**
 - Files with sensitive names: `.env`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `id_rsa`, `*.pem`, `*.key`
