@@ -644,6 +644,29 @@ BLOCKS bash commands, file reads, AND code searches that could expose tokens/cre
 - Use `[ -n "$VAR" ]` to check if a variable is set without exposing its value
 - Check credential file existence with `[ -f ~/.netrc ]`
 
+**Directory allowlist (v1.34.4+):**
+
+Set `CLAUDE_MB_DOGMA_TOKEN_ALLOW_DIRS` to a comma-separated list of directories whose files skip path-based name checks. Content scanning still applies - files are still checked for actual token patterns before reading.
+
+```json
+{
+  "env": {
+    "CLAUDE_MB_DOGMA_TOKEN_ALLOW_DIRS": "/path/to/trusted-dir,/another/dir"
+  }
+}
+```
+
+`CLAUDE_PLUGIN_ROOT` is always allowed automatically (the plugin's own directory).
+
+**Safe dotenv variants (v1.34.4+):**
+
+These files are excluded from both secret detection and git-add protection:
+- `.env.example`
+- `.env.sample`
+- `.env.template`
+
+These are safe to commit as they contain placeholder values, not real secrets.
+
 ### Secrets Detection
 
 Blocks writing secrets to files:
