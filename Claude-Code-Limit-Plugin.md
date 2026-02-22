@@ -1,6 +1,6 @@
 # Claude Code Limit Plugin - Live API Usage Display
 
-Live API usage display in Claude Code statusline - shows your utilization with colored progress bars and reset times using real Anthropic API data.
+Live API usage in Claude Code statusline - colored progress bars, Git info, tokens, session metrics, device tracking, and more.
 
 **Use case:** You want to see your actual API usage limits (the same data shown by `/usage`) directly in the statusline, updating with each Claude response.
 
@@ -79,6 +79,7 @@ Sonnet 4 | Style: default | LifetimeTotal: 200.5k $0.12 | Device: my-desktop
 | 7d all | 7-day rolling window (all models) | Always (if available) |
 | 7d Sonnet | 7-day Sonnet-specific limit | Only if utilization > 0 |
 | Extra | Extra usage credits | Only if enabled AND used > $0 |
+| 7d Opus | 7-day Opus-specific limit | Future-ready: appears once Anthropic includes Opus utilization in API response |
 
 ## Requirements
 
@@ -224,12 +225,18 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_PROGRESS` | `true` | Show progress bars |
 | `CLAUDE_MB_LIMIT_RESET` | `true` | Show reset times |
 | `CLAUDE_MB_LIMIT_SHOW_ERRORS` | `false` | Show "limit: error" on failures |
-| `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug.log |
+| `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug_${PROFILE_NAME}.log |
 | `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Cache duration in seconds (rate limiting) |
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
 | `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking (device-local usage) |
 | `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom device label for highscore display |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | Base directory for Claude config (multi-account support) |
+| `CLAUDE_MB_LIMIT_OPUS` | `true` | Show Opus limit (future-ready: appears once Anthropic includes Opus utilization in API response) |
+| `CLAUDE_MB_LIMIT_HISTORY_ENABLED` | `true` | Enable history tracking for average display |
+| `CLAUDE_MB_LIMIT_HISTORY_INTERVAL` | `600` | Minimum seconds between history writes (10 min) |
+| `CLAUDE_MB_LIMIT_HISTORY_DAYS` | `28` | History retention in days |
+| `CLAUDE_MB_LIMIT_PROGRESSBAR_MODE` | `auto-compact` | Progress bar mode (auto-compact uses ContextLeft as threshold) |
+| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `85` | Auto-compact threshold percentage (used by auto-compact mode) |
 
 ### Multi-Account Support
 
@@ -319,7 +326,7 @@ Think of it as an achievement: "Find the real limit of your plan!"
 
 ### State File Format
 
-Highscore data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-highscore-state.json`:
+Highscore data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-highscore-state_${PROFILE_NAME}.json`:
 
 ```json
 {
@@ -428,7 +435,7 @@ A: Window tokens reset to 0. Your highscore remains unchanged.
 A: The plugin automatically detects the new plan and uses the corresponding highscore. Each plan has its own separate records.
 
 **Q: Can I reset my highscores?**
-A: Delete `~/.claude/marcel-bich-claude-marketplace/limit/limit-highscore-state.json` to start fresh.
+A: Delete `~/.claude/marcel-bich-claude-marketplace/limit/limit-highscore-state_${PROFILE_NAME}.json` to start fresh.
 
 **Q: Why is LimitAt not showing?**
 A: LimitAt only appears when you break your highscore at >95% API utilization. Most users never hit this - it is an achievement, not a regular feature.
@@ -454,7 +461,26 @@ The format is `[Average:LOCAL%/API%]`:
 |----------|---------|-------------|
 | `CLAUDE_MB_LIMIT_AVERAGE` | `true` | Show average display |
 
-History data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-history.jsonl`.
+History data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-history_${PROFILE_NAME}.jsonl`.
+
+## LifetimeTotal Tracking
+
+The model line shows `LifetimeTotal: X.XM $XX.XX` - your accumulated token usage and cost across all sessions on this device.
+
+### How It Works
+
+- Scans JSONL conversation logs in `~/.claude/projects/`
+- Uses byte-offset tracking for efficient incremental scanning (only reads new data)
+- Per-model pricing: Haiku, Sonnet, and Opus tokens are priced separately
+- Accumulated totals persist in state files between sessions
+
+### State Files
+
+State is stored in `~/.claude/marcel-bich-claude-marketplace/limit/`:
+- `limit-main-agent-state_${PROFILE_NAME}.json` - Main agent tokens
+- `limit-subagent-state_${PROFILE_NAME}.json` - Subagent tokens
+
+**Note:** If state files are deleted, totals reset. Only currently existing JSONL files can be rescanned - tokens from deleted logs are lost.
 
 ## How It Works
 
@@ -466,7 +492,7 @@ History data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-
 
 ### Rate Limiting
 
-To avoid excessive API calls, responses are cached for 2 minutes by default. The cache is stored in `/tmp/claude-mb-limit-cache.json`. You can adjust the cache duration via `CLAUDE_MB_LIMIT_CACHE_AGE` (in seconds).
+To avoid excessive API calls, responses are cached for 2 minutes by default. The cache is stored in `/tmp/claude-mb-limit-cache_${PROFILE_NAME}.json`. You can adjust the cache duration via `CLAUDE_MB_LIMIT_CACHE_AGE` (in seconds).
 
 **Warning:** Do not set the cache duration lower than the default. Anthropic may rate-limit or block your account if you make too many API requests. The 2-minute default is a safe value.
 
