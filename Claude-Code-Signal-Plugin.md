@@ -12,6 +12,7 @@ Works great with `claude --dangerously-skip-permissions` for autonomous workflow
 - **Desktop Notifications** - Non-stacking notifications that replace each other
 - **Sound Alerts** - Configurable volume, separate for completion and attention sounds
 - **AI Summaries** - Optional Haiku-powered summaries of completed work (disabled by default)
+- **Kitty Tab Indicator** - Visual tab title prefix during active Claude sessions (kitty terminal only)
 - **Smart Filtering** - No spam from subagents, debounced notifications
 - **Cross-Platform** - Works on Linux and WSL2 (Windows 10/11)
 
@@ -57,6 +58,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_NOTIFY_HAIKU` | `false` | Enable AI summaries on task completion |
 | `CLAUDE_MB_NOTIFY_SOUND_COMPLETE` | `0.4` | Completion sound volume (0-1, 0 = off) |
 | `CLAUDE_MB_NOTIFY_SOUND_ATTENTION` | `0.25` | Attention sound volume (0-1, 0 = off) |
+| `CLAUDE_MB_KITTY_TAB` | `true` | Kitty tab title indicator (true/false) |
 
 ### Sound Volume
 
@@ -91,6 +93,45 @@ When enabled (`CLAUDE_MB_NOTIFY_HAIKU=true`), the plugin uses Haiku to generate 
 - Shows what type of input is needed
 - Plays `message.oga` sound
 
+## Kitty Tab Indicator
+
+When running Claude Code inside the [kitty terminal](https://sw.kovidgoyal.net/kitty/), the plugin can mark the tab title with a prefix so you can see at a glance which tab has an active session -- even when you have many tabs open.
+
+### How it works
+
+- **Session start:** The tab title is prefixed with `[ai...]` (e.g. `[ai...] my-project`)
+- **Session end:** The prefix changes to `[fin]` (e.g. `[fin] my-project`)
+- **Tab focused for 3 seconds:** The original title is restored automatically
+
+This makes it easy to spot which tab Claude is working in and whether the session is still running or finished.
+
+### Configuration
+
+The indicator is **enabled by default** when kitty is detected. To disable it:
+
+```json
+{
+  "env": {
+    "CLAUDE_MB_KITTY_TAB": "false"
+  }
+}
+```
+
+### Requirements
+
+Your `kitty.conf` must have remote control enabled:
+
+```
+allow_remote_control yes
+listen_on unix:/tmp/mykitty
+```
+
+Without these settings, kitty does not expose the socket needed to read and set tab titles. The plugin will silently skip the indicator if the socket is not found.
+
+### tmux support
+
+The indicator also works inside tmux sessions running in kitty. The plugin detects the tmux client and resolves the correct kitty window PID through the process tree.
+
 ## Troubleshooting
 
 ### No notifications appearing
@@ -110,6 +151,13 @@ When enabled (`CLAUDE_MB_NOTIFY_HAIKU=true`), the plugin uses Haiku to generate 
 - Verify `powershell.exe` is accessible from WSL: `which powershell.exe`
 - Install BurntToast for better notifications: `powershell.exe -c "Install-Module -Name BurntToast -Scope CurrentUser"`
 - Check Windows notification settings (Settings > System > Notifications)
+
+### Kitty tab indicator not appearing
+- Verify `allow_remote_control yes` is set in your `kitty.conf`
+- Verify `listen_on unix:/tmp/mykitty` is set in your `kitty.conf`
+- Check that the socket exists: `ls /tmp/mykitty*`
+- Make sure `CLAUDE_MB_KITTY_TAB` is not set to `false`
+- Enable debug logging with `CLAUDE_MB_SIGNAL_DEBUG=true` for details
 
 ### WSL: No sound
 - Windows sounds are played via PowerShell's MediaPlayer API
@@ -145,6 +193,6 @@ MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplac
 <details>
 <summary>Keywords / Tags</summary>
 
-Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Notifications, Claude Code Desktop Notifications, Claude Code Terminal Notifications, Claude Code Alerts, Claude Code Sound, Claude Code Audio, Claude Code Toast, Claude Code Status, Claude Code Progress, Claude Code Monitoring, Claude Code Background, Claude Code Autonomous, Claude Code Dangerously Skip Permissions, Anthropic CLI, Anthropic Plugin, Anthropic Extension, Anthropic Claude, Anthropic AI, AI Agent Notifications, AI Agent Alerts, AI Agent Status, AI Agent Monitoring, AI Code Assistant, AI Coding, AI Programming, AI Development, Desktop Notifications, Terminal Notifications, System Notifications, Toast Notifications, Push Notifications, Sound Alerts, Audio Alerts, Notification Sound, Complete Sound, Attention Sound, WSL, WSL2, WSL Notifications, Windows Subsystem Linux, Windows 10, Windows 11, Windows Notifications, Linux Notifications, GNOME Notifications, KDE Notifications, Ubuntu Notifications, Debian Notifications, notify-send, gdbus, BurntToast, PowerShell Notifications, PulseAudio, paplay, pactl, Cross Platform, Background Tasks, Autonomous Coding, Haiku Summary, AI Summary, Task Completion, Tool Waiting, Permission Prompt, Input Required, Claude Code Hooks, Stop Hook, PreToolUse Hook, Notification Hook, Marcel Bich, marcel-bich-claude-marketplace, signal plugin, notification plugin
+Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Kitty, Claude Code Kitty Tab, Claude Code Tab Indicator, Kitty Terminal, Kitty Tab Title, Claude Code Notifications, Claude Code Desktop Notifications, Claude Code Terminal Notifications, Claude Code Alerts, Claude Code Sound, Claude Code Audio, Claude Code Toast, Claude Code Status, Claude Code Progress, Claude Code Monitoring, Claude Code Background, Claude Code Autonomous, Claude Code Dangerously Skip Permissions, Anthropic CLI, Anthropic Plugin, Anthropic Extension, Anthropic Claude, Anthropic AI, AI Agent Notifications, AI Agent Alerts, AI Agent Status, AI Agent Monitoring, AI Code Assistant, AI Coding, AI Programming, AI Development, Desktop Notifications, Terminal Notifications, System Notifications, Toast Notifications, Push Notifications, Sound Alerts, Audio Alerts, Notification Sound, Complete Sound, Attention Sound, WSL, WSL2, WSL Notifications, Windows Subsystem Linux, Windows 10, Windows 11, Windows Notifications, Linux Notifications, GNOME Notifications, KDE Notifications, Ubuntu Notifications, Debian Notifications, notify-send, gdbus, BurntToast, PowerShell Notifications, PulseAudio, paplay, pactl, Cross Platform, Background Tasks, Autonomous Coding, Haiku Summary, AI Summary, Task Completion, Tool Waiting, Permission Prompt, Input Required, Claude Code Hooks, Stop Hook, PreToolUse Hook, Notification Hook, Marcel Bich, marcel-bich-claude-marketplace, signal plugin, notification plugin
 
 </details>

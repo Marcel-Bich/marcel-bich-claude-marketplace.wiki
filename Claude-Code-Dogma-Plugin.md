@@ -463,6 +463,10 @@ Unlike Subagent Suggestion (which only reminds), this hook actively blocks tool 
 
 **Toggle:** `CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT=false`
 
+**Plan-file exception:** Write and Edit operations targeting `~/.claude/plans/*.md` are always allowed through subagent enforcement. This ensures Claude Code plan mode can create and update plan files without being blocked.
+
+**Reset interval:** The enforcement state resets periodically based on `CLAUDE_MB_DOGMA_RESET_INTERVAL` (default: 2). This controls the number of user prompts between state resets. Set to 0 to disable enforcement entirely.
+
 ### Model Policy Override
 
 Ensures subagents run at the correct model tier. Triggers on `Task` tool calls.
@@ -795,6 +799,7 @@ export CLAUDE_MB_DOGMA_AUTO_FORMAT=false      # Disable auto-formatting in /dogm
 # Additional toggles
 export CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION=false
 export CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT=false
+export CLAUDE_MB_DOGMA_RESET_INTERVAL=2              # Prompts between state resets (0 = disable)
 export CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH=false
 export CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false
 export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
