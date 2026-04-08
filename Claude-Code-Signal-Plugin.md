@@ -100,8 +100,11 @@ When running Claude Code inside the [kitty terminal](https://sw.kovidgoyal.net/k
 ### How it works
 
 - **Session start:** The tab title is prefixed with `[ai...]` (e.g. `[ai...] my-project`)
+- **Input required:** The prefix changes to `[ask]` when user input or permission is needed
 - **Session end:** The prefix changes to `[fin]` (e.g. `[fin] my-project`)
 - **Tab focused for 3 seconds:** The original title is restored automatically
+
+The kitty tab title is also used in desktop notifications for context, so you can see which project a notification belongs to.
 
 This makes it easy to spot which tab Claude is working in and whether the session is still running or finished.
 
