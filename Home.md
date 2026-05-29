@@ -18,7 +18,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 
 | Plugin | Author | Description |
 |--------|--------|-------------|
-| [Get Shit Done](./Claude-Code-Get-Shit-Done-Plugin) | [TÂCHES](https://github.com/glittercowboy) | Meta-prompting, context engineering and spec-driven development system |
+| [Get Shit Done](./Claude-Code-Get-Shit-Done-Plugin) | Marcel-Bich (secured fork) | Meta-prompting, context engineering and spec-driven development system |
 
 ## Requirements
 

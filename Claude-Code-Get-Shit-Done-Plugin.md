@@ -1,8 +1,8 @@
 # Get Shit Done Plugin
 
-> Third-party plugin by [TÂCHES (glittercowboy)](https://github.com/glittercowboy)
+> Third-party workflow, installed from an own secured & frozen fork (markdown skills only)
 
-Installer for TÂCHES' Get-Shit-Done workflow system - a meta-prompting, context engineering and spec-driven development system for Claude Code.
+Installer for the Get-Shit-Done workflow system (own secured & frozen fork, markdown skills only) - a meta-prompting, context engineering and spec-driven development system for Claude Code.
 
 ## About
 
@@ -11,9 +11,9 @@ This plugin is an **installer** that copies GSD commands and resources to the co
 - `~/.claude/commands/gsd/` (slash commands)
 - `~/.claude/get-shit-done/` (templates, workflows, references)
 
-After setup, you use the original GSD commands directly - this plugin provides no wrappers or modifications.
+After setup, you use the GSD commands directly. Only markdown skills are installed - no executable code, hooks, or npm packages.
 
-**Original Repository:** https://github.com/glittercowboy/get-shit-done
+**Source:** https://github.com/Marcel-Bich/get-shit-done (secured, frozen fork - pinned snapshot, markdown skills only)
 
 ## Installation
 
@@ -38,16 +38,10 @@ Then run once to install GSD:
 
 After setup, use the GSD commands (e.g., `/gsd:new-project`, `/gsd:map-codebase`, `/gsd:help`).
 
-## Documentation
-
-**[Full documentation on the original repository](https://github.com/glittercowboy/get-shit-done)**
-
 ## License
 
-MIT - [TÂCHES](https://github.com/glittercowboy/get-shit-done/blob/main/LICENSE)
+MIT
 
 ---
 
-**Tags:** Claude Code, Third Party Plugin, Community Plugin, Project Management, Context Engineering, Meta-Prompting, Spec-Driven Development, GSD, Get Shit Done, TÂCHES, glittercowboy
-
-**Original Author:** [TÂCHES (glittercowboy)](https://github.com/glittercowboy)
+**Tags:** Claude Code, Third Party Plugin, Community Plugin, Project Management, Context Engineering, Meta-Prompting, Spec-Driven Development, GSD, Get Shit Done
