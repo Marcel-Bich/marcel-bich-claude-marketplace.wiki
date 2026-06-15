@@ -237,6 +237,12 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_HISTORY_DAYS` | `28` | History retention in days |
 | `CLAUDE_MB_LIMIT_PROGRESSBAR_MODE` | `auto-compact` | Progress bar mode (auto-compact uses ContextLeft as threshold) |
 | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `85` | Auto-compact threshold percentage (used by auto-compact mode) |
+| `CLAUDE_MB_LIMIT_CTX_CACHE` | `true` | Statusline writes a per-session cache `/tmp/claude-mb-context-cache_${session_id}.json` (window size, limits, cost) |
+| `CLAUDE_MB_LIMIT_INJECT` | `true` | Inject hook feeds a short status line into the agent's context (UserPromptSubmit + PostToolUse) |
+| `CLAUDE_MB_LIMIT_COMPACT_SKILL` | (unset) | The skill the agent should run when a threshold is reached, e.g. `/my-skill`. Empty = status only, no skill named |
+| `CLAUDE_MB_LIMIT_INJECT_INTERVAL` | `180` | Minimum seconds between routine status injects (throttle) |
+| `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS` | `70,90` | Comma-separated context-fill % at which the skill hint fires (any count, e.g. `33,66,92`) |
+| `CLAUDE_MB_LIMIT_INJECT_MAX_AGE` | `300` | Ignore the cache (inject nothing) if older than this many seconds - avoids reporting stale numbers |
 
 ### Multi-Account Support
 
@@ -274,6 +280,43 @@ To show only the 5-hour percentage without colors or progress bars:
 ```
 
 Output: `5h all  14%`
+
+## Agent Context Injection
+
+The agent (Claude) cannot read the statusline - it runs as a separate process and
+never sees the rendered line. This feature gives the running agent its own resource
+usage so it can act on it (for example run a securing or compacting skill before an
+auto-compact loses progress), even during long autonomous runs where no user prompts
+arrive.
+
+How it works:
+
+- The **statusline** writes a small per-session cache `/tmp/claude-mb-context-cache_${session_id}.json`
+  with the values Claude Code hands only to the statusline: the context fill percentage
+  and window size (`context_window_size` is canonical - it reflects model switches AND
+  the 1M beta mid-session automatically, no lookup table to maintain), plus the 5h /
+  weekly limits and session cost. One file per session, so parallel sessions never
+  overwrite each other.
+- The **inject hook** (`scripts/inject-status.sh`, on `UserPromptSubmit` + `PostToolUse`)
+  reads that cache and injects a short status line through `additionalContext` - visible
+  to the agent, without flooding the user chat. It stays silent if the cache is missing
+  or stale (`CLAUDE_MB_LIMIT_INJECT_MAX_AGE`), so it never reports outdated numbers.
+- It is **throttled** (`CLAUDE_MB_LIMIT_INJECT_INTERVAL`); each threshold in
+  `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS` fires once and adds an action hint to run the
+  skill from `CLAUDE_MB_LIMIT_COMPACT_SKILL`. Thresholds reset after a compact drops the fill.
+
+You decide what runs at the thresholds. This plugin ships no skill of its own: set
+`CLAUDE_MB_LIMIT_COMPACT_SKILL` to whatever skill should auto-run (any skill, e.g.
+`/my-skill`). If it is unset, the agent only gets a "secure progress" hint without a
+skill name. Set the trigger points with `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS`
+(comma-separated, any number of values, e.g. `70,90` or `33,66,92`).
+
+Example injected line (with `CLAUDE_MB_LIMIT_COMPACT_SKILL=/my-skill`):
+
+```
+[limit] Context 72% (720k/1.0M) | 5h 64% | Weekly 31% | $4.20
+ACTION: Context-Fill >= 70% - run /my-skill now to secure progress before an auto-compact.
+```
 
 ## Highscore Tracking
 
