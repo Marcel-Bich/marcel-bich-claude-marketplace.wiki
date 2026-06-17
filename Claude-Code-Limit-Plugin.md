@@ -21,6 +21,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Session Info** - Session duration, API duration, session cost
 - **Smart Display** - Only shows limits that are available/relevant
 - **Cross-Platform** - Works on Linux, macOS, and WSL2
+- **Provider Support** - Native Anthropic API plus z.ai / GLM Coding Plan (auto-detected via `ANTHROPIC_BASE_URL`)
 
 ## Commands
 
@@ -87,6 +88,16 @@ Sonnet 4 | Style: default | LifetimeTotal: 200.5k $0.12 | Device: my-desktop
 - `curl` - HTTP client
 - `date` - GNU date (Linux/WSL) or BSD date (macOS)
 - Valid Claude Code OAuth session (login via `claude` CLI)
+
+## Provider Support
+
+The plugin auto-detects the provider via `ANTHROPIC_BASE_URL`:
+
+- **Native Anthropic API** (empty or `api.anthropic.com`): full feature set, OAuth usage endpoint, lifetime token/cost accounting.
+- **z.ai / GLM Coding Plan** (`https://api.z.ai/api/anthropic`): shows the GLM quota (5h / weekly tokens + monthly MCP) in the same bar/color style, plus context, git, session info and agent context injection. Anthropic-only parts (OAuth usage, lifetime accounting) are skipped.
+- **Other custom base URLs**: rendered without provider limits (no quota endpoint known); everything else still works.
+
+When a profile's `projects/` directory is shared with a non-Anthropic profile (e.g. via symlink), only native `claude-*` models are counted in the token accounting - foreign models like GLM are never counted as Anthropic usage.
 
 ## Installation
 
