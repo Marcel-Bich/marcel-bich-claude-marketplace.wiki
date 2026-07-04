@@ -22,7 +22,10 @@ Works great with `claude --dangerously-skip-permissions` for autonomous workflow
 - Desktop notifications (GNOME, KDE, etc.)
 - `jq` - JSON processor (install: `sudo apt install jq`)
 - `gdbus` or `notify-send` - For desktop notifications
-- `paplay` and `pactl` - For sound alerts (optional, part of PulseAudio)
+- Sound alerts (optional) - the plugin uses the first available player, in this order:
+  - `paplay` + `pactl` (PulseAudio, `pulseaudio-utils`) - honours the configured volume
+  - `pw-play` (PipeWire, `pipewire-bin` on Debian/Ubuntu) - honours the configured volume
+  - `ffplay` (ffmpeg) - last resort, plays at full volume
 - `bc` - For volume calculations (optional)
 
 ### WSL2 (Windows 10/11)
@@ -142,8 +145,9 @@ The indicator also works inside tmux sessions running in kitty. The plugin detec
 - Verify your desktop environment supports notifications
 
 ### No sound
-- Check if `paplay` and `pactl` are installed
-- Verify PulseAudio is running: `pactl info`
+- Check if a supported player is installed: `paplay` (PulseAudio), `pw-play` (PipeWire), or `ffplay` (ffmpeg)
+- For PulseAudio, verify it is running: `pactl info`
+- On PipeWire-only systems (e.g. Ubuntu 24.04 without `pulseaudio-utils`), install `pipewire-bin` for `pw-play`
 - Check sound volume isn't set to 0
 
 ### Notifications stacking
