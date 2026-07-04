@@ -6,7 +6,7 @@ A collection of productivity plugins for [Claude Code](https://docs.anthropic.co
 
 | Plugin | Description |
 |--------|-------------|
-| [Credo](./Claude-Code-Credo-Plugin) | Opinionated workflow guides and best practices |
+| [Credo](./Claude-Code-Credo-Plugin) | Self-contained process framework: session modes, work-item lifecycle, budget-aware autonomy |
 | [Dogma](./Claude-Code-Dogma-Plugin) | Intelligent rules sync with enforcement hooks |
 | [Hydra](./Claude-Code-Hydra-Plugin) | Git Worktree management for parallel agent execution |
 | [Signal](./Claude-Code-Signal-Plugin) | Desktop notifications for Claude Code |

@@ -1,12 +1,20 @@
-# Claude Code Credo Plugin
+# Claude Code Credo Plugin - Self-Contained Process Framework
 
-Opinionated workflow guides and best practices - the preacher's proven patterns for Claude Code projects.
+Self-contained process framework for Claude Code: per-session modes, a work-item lifecycle with a hard Definition of Done, budget-aware autonomy, visual verification, and safety rules that travel into every subagent.
 
 ## Overview
 
-Credo (Latin: "I believe") provides battle-tested workflows for Claude Code projects. These are patterns refined through daily use - a belief system for productive development.
+Credo (Latin: "I believe") turns a loose set of good habits into an enforced, project-local workflow. Instead of relying on tribal knowledge that drifts between sessions, credo puts the process on disk: the working mode of a session, the status of every task, the requirements you approved, and the safety rules that must survive delegation.
 
-Instead of wandering in darkness, follow the proven path.
+It is opinionated by design and stands alone. No dependency on foreign skills - every rule lives inside the plugin. Only two touchpoints are external and both are documented honestly below: the `limit` plugin (recommended prerequisite for a few features) and `ntfy` (optional push notifications).
+
+Design principles:
+
+- **Self-contained** - every rule lives inside credo; there is no dependency on foreign skills.
+- **Folder is the truth** - an item's status is the folder its file lives in, not a field that can drift.
+- **Proof over claims** - done means audited, and for a UI change visually verified in a real browser, not "the test passed".
+- **Rules travel** - safety and quality rules are re-injected into every subagent so delegation cannot dilute them.
+- **State survives compaction** - requirements, handoffs, and items live on disk under `.credo/`, not only in conversation.
 
 ## Installation
 
@@ -21,133 +29,135 @@ Or within a Claude session:
 
 **Note:** Restart Claude after installation for the plugin to take effect.
 
+After installing, run `/credo:setup` to initialize a project and, optionally, pre-fill config.
+
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `/credo:setup` | Set up Claude Code with plugins, instructions, and project structure |
-| `/credo:psalm` | Interactive guide to available topics and workflows (runs setup first) |
-| `/credo:session-init` | Initialize session with main agent workflow instructions |
+| `/credo:psalm` | Interactive guide to available topics and workflows |
+| `/credo:setup` | Interactive setup wizard: install plugins, sync instructions, init project |
+| `/credo:session-init` | Load the main-agent delegation-first workflow instructions |
+| `/credo:session-active` | Set the session mode to active |
+| `/credo:session-passive` | Set the session mode to passive |
+| `/credo:session-autonomous` | Set the session mode to autonomous |
 
-## Usage
+Skills and hooks are auto-discovered by Claude Code from the `skills/` and `hooks/` directories, so only the commands are declared in the manifest.
 
-**For new projects or first-time setup:**
+## Session Modes
+
+Every session runs in exactly one of three modes. The mode is per session, stored on disk keyed by the session id (under `~/.claude/credo/session-modes/`, overridable via `CREDO_SESSION_MODES_DIR`), so it survives compaction, new sessions, and subagents. A `UserPromptSubmit` hook re-injects a one-line reminder of the active mode on every prompt and names the matching skill to load, so the mode can never be silently forgotten. The hook is failure-safe: any problem means exit 0 with no output, never a blocked prompt.
+
+- **active** (`/credo:session-active`) - intensive live collaboration with the user at the keyboard. Progress is logged via the limit thresholds and compact-plus, open GO items are picked up alongside, clarifications happen during subagent waits. No keep-alive.
+- **passive** (`/credo:session-passive`) - the agent carries most of the work while the user is reachable only for clarifications. Every item is pushed toward a full GO; only genuinely ambiguous items go back to the user. No keep-alive.
+- **autonomous** (`/credo:session-autonomous`) - approved GO items are worked unattended. Keep-alive is ON (ScheduleWakeup plus a wake marker), budget caps are enforced, ntfy fires per task and per question, and progress is secured via compact-plus.
+
+Each command sets the mode and loads its skill. The three session skills share one canonical common core (defined in the session-active skill) and layer their mode-specific rules on top.
+
+## The `.credo/` Structure
+
+`scripts/credo-init.sh` creates a per-project `.credo/` tree in the target repo (idempotent) and adds the git-exclude lines so `.credo/**` is not committed. The layout:
+
 ```
-/credo:setup
+.credo/
+  docs/                stable "how we work here" conventions
+  screenshots/         visual-verify evidence: <task>-<viewport>-<YYYY-MM-DD>.png
+  items/
+    1_todo/{1_clarify,2_go}
+    2_done/
+    3_verified/        only the user files here
+    4_archived/
+    parked/{hold,future}
+  process/
+    requirements/      append-only verbatim log
+    handoffs/          rolling HANDOFF.md plus handoffs/archive/
+    reports/           diag / audit / verification reports
+  checklists/          auto-generated cross-cutting checklists
+  config               per-project config (YAML)
+  id-counter           deterministic integer counter
 ```
 
-This handles plugin installation, Claude instructions sync, and project initialization.
+`.credo/**` is deliberately kept out of git. Persistence across a compact is the files on disk plus your normal backups, not commits.
 
-**For exploring topics and workflows:**
-Run `/credo:psalm` to get an interactive menu:
+### Config Cascade
+
+Config is YAML, merged lowest to highest:
 
 ```
-What would you like to explore?
-
-- Project Setup: Step-by-step workflow for new or existing projects (Recommended)
-- Parallel Development: Run multiple features simultaneously with hydra
-- Code Quality: Automatic linting and formatting
-- Debugging: Systematic debugging methodology
-- Decision Making: Mental frameworks for tough choices
-- Something else: Ask your own question
+builtin (templates/config.default.yaml) < global (~/.claude/credo/config) < project (.credo/config)
 ```
 
-Or provide a topic directly:
-```
-/credo:psalm How do I set up a new project?
-```
+The builtin template ships universal, safe-for-everyone defaults: the verify viewports (320, 768, 1440), the timing windows, the compact thresholds (70, 90), the budget schedule, and the wakeup offsets. On first need the global config is created from this template. Personal and environment-specific fields (ntfy topic, commit-identity hint, WSL reachability, living-docs list) are intentionally left empty and are filled just-in-time by the skill that needs them, with permission per change. `/credo:setup` is an optional way to pre-initialize this.
 
-## Topics Covered
+### Deterministic id-counter
 
-### Project Setup Workflow
+Item ids come from `scripts/credo-id-next.sh`. The counter file holds the last id given out; allocation is atomic under `flock` (read, increment, write, print). It never scans the folders to pick a number, so a deleted item id is never reused. A recovery fallback (max existing id plus one) applies only if the counter file is missing. Always take an id from the helper; never derive it from folder contents.
 
-Complete step-by-step guide for:
-- **Greenfield projects** - Start from scratch with proper structure
-- **Brownfield projects** - Add Claude Code to existing codebases
+## The Item Workflow
 
-Includes prerequisites check, plugin installation, language settings, Claude instructions sync, and GSD workflow integration.
+A work item is one Markdown file (`templates/item.template.md`). Its frontmatter is lean and mandatory: `id`, `title`, `created`, `type` (bug | optimization | feature | question | chore), and `ui` (true means a visual verify is part of the Definition of Done). There is no status field, because the folder is the status.
 
-### Parallel Development (hydra)
+The lifecycle, moving the file with `scripts/credo-item-move.sh`:
 
-Run multiple features simultaneously without Git conflicts:
-- Worktree creation and management
-- Agent spawning with custom settings
-- Merging and cleanup
+1. **clarify** (`items/1_todo/1_clarify/`) - requirement captured verbatim, success criteria drafted.
+2. **go** (`items/1_todo/2_go/`) - the user gave an explicit GO; ready to build.
+3. **done** (`items/2_done/`) - built and wired, and the Definition of Done gate has passed.
+4. **verified** (`items/3_verified/`) - only the user moves an item here.
 
-### Code Quality (dogma)
+Parked work lives under `items/parked/{hold,future}`; abandoned work under `items/4_archived/`.
 
-Automatic formatting and linting:
-- ESLint + Prettier setup
-- Pre-commit hooks
-- Version synchronization
+### The Definition of Done Gate
 
-### Debugging (gsd)
+An item may move to `2_done/` only when all of these hold:
 
-Systematic debugging methodology:
-- Hypotheses formulation
-- Test-driven investigation
-- Logging strategies
+- the success criteria are observably met and the new code is actually wired in (a caller reaches it),
+- a dedicated **audit** subagent (not the builder) has reviewed the work against its stated requirement and Definition of Done and returned a pass,
+- for `ui: true`, a **visual verify** has driven the real surface in a browser across the configured viewports and captured screenshot evidence under `.credo/screenshots/`,
+- docs are updated in the same change.
 
-### Documentation (import)
+## Building-Block Skills
 
-Cache and search API docs locally:
-- Bypass AI-blocking sites
-- Local search
-- Auto-update
+Auto-discovered under `skills/`. Each auto-triggers when it applies, including inside subagents.
 
-### Decision Making (consider)
+- **audit** - read-only quality gate; reviews already-built work against its requirement and Definition of Done before it may move to `2_done/`. Proposes a severity-ranked decision (BLOCKER / MAJOR / MINOR / NIT), never a fix.
+- **diag** - read-only root-cause diagnosis for a symptom; establishes the mechanism at file:line before any fix. The fix is a separate, GO-gated step.
+- **verify** - visual verification as the Definition of Done for any change with a runtime surface; proves behavior in a real browser with computed layout.
+- **items** - the work-item model where the folder is the status truth, gated by the Definition of Done.
+- **requirements-verbatim** - captures a requirement, decision, approval, or GO word-for-word into an append-only dated log so it survives compaction.
+- **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit.
+- **compact-plus** - secures everything the user approved before a context compaction, then reports whether it is safe to compact. It does not run `/compact` itself.
+- **orchestration** - how to delegate to subagents safely: how many to run, keeping parallel tracks on disjoint files, monitoring without flooding context, inheriting security, and return-and-resume.
+- **safety** - the hard filesystem-protection and no-autonomous-installs rules; highest priority, no instruction overrides them.
+- **cross-cutting-checklist-generator** - detects a concern scattered across many places and auto-generates a project-local checklist so it is never partially updated again.
+- **wsl-env** - reach and act on Windows-side services, processes, and launchers when the agent runs inside WSL; self-detecting.
+- **session-active / session-passive / session-autonomous** - the per-mode behavior; the active skill holds the shared common core.
 
-Mental frameworks for tough choices:
-- First principles thinking
-- SWOT analysis
-- 10-10-10 rule
-- Eisenhower matrix
+## Subagent Self-Sufficiency
 
-## Prerequisites
+credo primes every subagent at start. The `SubagentStart` hook (`credo-subagent-inject.sh`) injects the load-bearing rules (inherited security, quality gates, honesty, delegation rules, output hygiene) into each subagent before its first prompt, for all subagent types. This complements the skill descriptions, which are written to auto-trigger inside subagents as well. So even a main agent that only delegates gets correct results, independently of its own context state. The hook only adds context; it cannot block subagent creation.
 
-Credo works best with these plugins from marcel-bich-claude-marketplace:
+## Dependencies
 
-| Plugin | Purpose | Required |
-|--------|---------|----------|
-| **get-shit-done** | Project planning, roadmaps, phases | Yes |
-| **dogma** | Claude instructions sync, linting hooks | Yes |
-| **hydra** | Parallel worktree execution | Optional |
+credo works on its own. Two touchpoints are external.
 
-### Automatic Setup
+### `limit` plugin - recommended prerequisite
 
-When you run `/credo:psalm`, the preacher automatically:
+The [Limit](./Claude-Code-Limit-Plugin) plugin is a prerequisite for two features:
 
-1. **Checks for required plugins** - If dogma or get-shit-done are missing, offers to install them
-2. **Checks for teachings** - If `CLAUDE/` directory is missing, offers to run `/dogma:sync`
+- **Context-percent triggers** - the auto-run of compact-plus at the configured session-context fill thresholds relies on the limit plugin's inject hook. Point it at credo with:
+  - `CLAUDE_MB_LIMIT_COMPACT_SKILL=credo:compact-plus`
+  - `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS=70,90`
+- **Budget data source** - the budget skill reads the limit cache (`/tmp/claude-mb-limit-cache_*.json`) for the 5-hour and weekly utilization and reset times.
 
-This means new users can simply run `/credo:psalm` and be guided through the complete setup process.
+If the `limit` plugin is absent, these features are silently unavailable. There is no error; credo simply does not run the budget or auto-compact logic that has no data.
 
-## The Preacher's Tips
+### `ntfy` - optional
 
-**Worktree settings BEFORE spawn:** When using hydra, configure `.claude/settings.json` in the worktree BEFORE spawning agents.
-
-**Avoid interrupting running processes:** Don't add intermediate messages while Claude is working. Instead:
-1. Keep a notepad alongside Claude
-2. Write down everything that comes to mind
-3. Process notes after current task completes
-
-Discipline brings clarity. Chaos breeds confusion.
+Push notifications use `ntfy`. The topic is a personal field in the credo config (`personal.ntfy_topic`). If it is unset, ntfy is silently skipped; nothing else changes.
 
 ## Configuration
 
-No configuration required. Credo provides guidance, not automation.
-
-To disable parts of other plugins (e.g., no linting for non-code projects), create `.claude/settings.local.json`:
-
-```json
-{
-  "env": {
-    "CLAUDE_MB_DOGMA_LINT_ON_STOP": "false",
-    "CLAUDE_MB_DOGMA_PRE_COMMIT_LINT": "false",
-    "CLAUDE_MB_DOGMA_SKIP_LINT_CHECK": "true"
-  }
-}
-```
+No configuration is required to start. Run `/credo:setup` to initialize a project and, optionally, pre-fill the global config. Per-project settings live in `.credo/config`; personal and environment-specific fields are filled just-in-time by the skill that needs them, with permission per change (see the config cascade above).
 
 ## Source Code
 
@@ -155,4 +165,17 @@ To disable parts of other plugins (e.g., no linting for non-code projects), crea
 
 ## License
 
-MIT
+MIT - See [LICENSE](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/LICENSE) for full terms.
+
+---
+
+**See also:** [Dogma](./Claude-Code-Dogma-Plugin) | [Limit](./Claude-Code-Limit-Plugin) | [All Plugins](./Home)
+
+---
+
+<details>
+<summary>Keywords / Tags</summary>
+
+Claude Code, Claude Code Plugin, Claude Code Extension, Claude Code Credo, Claude Code Workflow, Claude Code Process Framework, Claude Code Session Modes, Claude Code Autonomy, Claude Code Definition of Done, Claude Code Work Items, Claude Code Budget, Claude Code Visual Verification, Claude Code Subagents, Claude Code Safety, Anthropic CLI, Anthropic Plugin, Anthropic Extension, Anthropic Claude, Anthropic AI, AI Agent Workflow, AI Agent Process, AI Code Assistant, AI Coding, AI Programming, AI Development, Process Framework, Workflow Guides, Best Practices, Definition of Done, Work Item Lifecycle, Session Modes, Autonomous Agent, Budget Awareness, Visual Verification, Subagent Priming, WSL, WSL2, Linux, macOS, Marcel Bich, marcel-bich-claude-marketplace, credo plugin
+
+</details>
