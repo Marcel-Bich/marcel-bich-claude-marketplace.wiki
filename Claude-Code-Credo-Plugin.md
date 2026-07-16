@@ -38,6 +38,7 @@ After installing, run `/credo:setup` to initialize a project and, optionally, pr
 | `/credo:psalm` | Interactive guide to available topics and workflows |
 | `/credo:setup` | Interactive setup wizard: install plugins, sync instructions, init project |
 | `/credo:migrate` | Migrate an existing repo into the `.credo/` structure (one-time onboarding) |
+| `/credo:project` | Pin which repo credo targets (hub-aware), or show the resolved target |
 | `/credo:session-init` | Load the main-agent delegation-first workflow instructions |
 | `/credo:session-active` | Set the session mode to active |
 | `/credo:session-passive` | Set the session mode to passive |
@@ -81,6 +82,12 @@ Each command sets the mode and loads its skill. The three session skills share o
 `.credo/**` is deliberately kept out of git. Persistence across a compact is the files on disk plus your normal backups, not commits.
 
 To onboard an existing repository into this structure, run `/credo:migrate` - it sets up `.credo/` and walks the repo through the migration procedure once.
+
+### Where credo targets (hub-aware)
+
+credo resolves the target `.credo/` in this order: the `CREDO_DIR` environment variable, then a session pin set with `/credo:project <path>`, then the current repo (git top-level of the shell cwd). This matters when you launch work from a shared hub directory instead of from inside the repo you are editing: pin the real target with `/credo:project <path>` and the item tree, config, and task backend all resolve to that repo, wherever the shell sits.
+
+A directory can be marked as a hub with `hub: true` in its `.credo/config`. credo never auto-targets a hub's own `.credo/` - it always requires an explicit target (a pin or `CREDO_DIR`), so a launch hub that also has its own credo project is never silently used for work that belongs to another repo. To prevent silent mistakes, `credo-init` refuses to create a new `.credo/` at a hub or an ambiguous location and asks for the target instead; `/credo:setup` handles this with a short question and writes the `hub: true` marker for you when you confirm - you never edit config by hand.
 
 ### Config Cascade
 
