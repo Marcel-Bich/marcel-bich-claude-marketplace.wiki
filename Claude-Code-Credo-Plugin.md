@@ -1,10 +1,10 @@
-# Claude Code Credo Plugin - Self-Contained Process Framework
+# Claude Code Credo Plugin - The Mentor Framework
 
-Self-contained process framework for Claude Code: per-session modes, a work-item lifecycle with a hard Definition of Done, budget-aware autonomy, visual verification, and safety rules that travel into every subagent.
+The mentor framework for Claude Code: a self-contained process layer that governs how a whole session runs - per-session modes, a work-item lifecycle with a hard Definition of Done, budget-aware autonomy, visual verification, and safety rules that travel into every subagent. It is the recommended default; get-shit-done is optional as an alternative task backend.
 
 ## Overview
 
-Credo (Latin: "I believe") turns a loose set of good habits into an enforced, project-local workflow. Instead of relying on tribal knowledge that drifts between sessions, credo puts the process on disk: the working mode of a session, the status of every task, the requirements you approved, and the safety rules that must survive delegation.
+Credo (Latin: "I believe") is the mentor - it governs how a whole session runs, and the other tools slot in around it. It turns a loose set of good habits into an enforced, project-local workflow. Instead of relying on tribal knowledge that drifts between sessions, credo puts the process on disk: the working mode of a session, the status of every task, the requirements you approved, and the safety rules that must survive delegation.
 
 It is opinionated by design and stands alone. No dependency on foreign skills - every rule lives inside the plugin. Only two touchpoints are external and both are documented honestly below: the `limit` plugin (recommended prerequisite for a few features) and `ntfy` (optional push notifications).
 
@@ -37,6 +37,7 @@ After installing, run `/credo:setup` to initialize a project and, optionally, pr
 |---------|-------------|
 | `/credo:psalm` | Interactive guide to available topics and workflows |
 | `/credo:setup` | Interactive setup wizard: install plugins, sync instructions, init project |
+| `/credo:migrate` | Migrate an existing repo into the `.credo/` structure (one-time onboarding) |
 | `/credo:session-init` | Load the main-agent delegation-first workflow instructions |
 | `/credo:session-active` | Set the session mode to active |
 | `/credo:session-passive` | Set the session mode to passive |
@@ -50,7 +51,7 @@ Every session runs in exactly one of three modes. The mode is per session, store
 
 - **active** (`/credo:session-active`) - intensive live collaboration with the user at the keyboard. Progress is logged via the limit thresholds and compact-plus, open GO items are picked up alongside, clarifications happen during subagent waits. No keep-alive.
 - **passive** (`/credo:session-passive`) - the agent carries most of the work while the user is reachable only for clarifications. Every item is pushed toward a full GO; only genuinely ambiguous items go back to the user. No keep-alive.
-- **autonomous** (`/credo:session-autonomous`) - approved GO items are worked unattended. Keep-alive is ON (ScheduleWakeup plus a wake marker), budget caps are enforced, ntfy fires per task and per question, and progress is secured via compact-plus.
+- **autonomous** (`/credo:session-autonomous`) - approved GO items are worked unattended. Keep-alive is best-effort and instruction-driven: the agent schedules its own wake-ups (ScheduleWakeup plus a wake marker); there is no registered Stop hook that enforces it. Budget caps are enforced, ntfy fires per task and per question, and progress is secured via compact-plus.
 
 Each command sets the mode and loads its skill. The three session skills share one canonical common core (defined in the session-active skill) and layer their mode-specific rules on top.
 
@@ -78,6 +79,8 @@ Each command sets the mode and loads its skill. The three session skills share o
 ```
 
 `.credo/**` is deliberately kept out of git. Persistence across a compact is the files on disk plus your normal backups, not commits.
+
+To onboard an existing repository into this structure, run `/credo:migrate` - it sets up `.credo/` and walks the repo through the migration procedure once.
 
 ### Config Cascade
 
@@ -115,13 +118,26 @@ An item may move to `2_done/` only when all of these hold:
 - for `ui: true`, a **visual verify** has driven the real surface in a browser across the configured viewports and captured screenshot evidence under `.credo/screenshots/`,
 - docs are updated in the same change.
 
+## credo and Get-Shit-Done (task backend)
+
+credo has two layers, and only one of them is a task system:
+
+- **Operating layer (always on)** - session modes, WSL environment awareness, budget and limit awareness, subagent orchestration and priming, and safety that travels into every subagent. This layer is orthogonal: it sits on top of whatever task system you use.
+- **Task model** (`.credo/items/` plus a hard Definition of Done) - this is an alternative to [Get-Shit-Done](./Claude-Code-Get-Shit-Done-Plugin), not a layer on top of it. Use one task system per project.
+
+credo is the recommended default and is self-contained for day-to-day work: items, bug fixes, incremental features, each gated by an observable Definition of Done. credo deliberately has no large up-front project bootstrap or roadmap; it stays flat and reactive. GSD is optional for heavy up-front planning (PROJECT -> ROADMAP -> milestones -> phases -> plans), or if you already prefer the original GSD flow.
+
+If you run GSD as your task system, set `CREDO_TASK_BACKEND=gsd` so credo's own item features stand down - that avoids two competing sources of truth (`.credo/` items vs GSD's `.planning/`). The default `CREDO_TASK_BACKEND=credo` (or unset, or `none`) keeps credo's items active; the operating layer above stays on regardless of the value. Technically the two do not collide: their hooks are disjoint and their directories are separate. The one point of friction is the status line - a single slot - so in a combined credo + GSD + `limit` setup, keep the `limit` status line and let GSD skip installing its own.
+
 ## Building-Block Skills
 
 Auto-discovered under `skills/`. Each auto-triggers when it applies, including inside subagents.
 
 - **audit** - read-only quality gate; reviews already-built work against its requirement and Definition of Done before it may move to `2_done/`. Proposes a severity-ranked decision (BLOCKER / MAJOR / MINOR / NIT), never a fix.
 - **diag** - read-only root-cause diagnosis for a symptom; establishes the mechanism at file:line before any fix. The fix is a separate, GO-gated step.
-- **verify** - visual verification as the Definition of Done for any change with a runtime surface; proves behavior in a real browser with computed layout.
+- **verify** - visual verification as the Definition of Done for any change with a runtime surface; proves behavior in a real browser with computed layout. Per-layer verification state is honest and 4-valued (`not-started`, `present`, `wired-but-behavior-unverified`, `exercised`); a verify that surfaces a defect is a failed verify - a defect outcome, not a progress state.
+- **pr-vetting** - rigorous multi-subagent vetting of external pull requests across technical, security, value/fit, contributor reputation, and license/compliance dimensions, with automated mass-PR / product-injection detection; merges findings into one decision-ready report while the merge/close decision stays with the maintainer.
+- **issue-triage** - selection-first GitHub issue triage: shortlist and prioritize before deep-triaging chosen issues via parallel subagents, then recommend close/fix/keep/needs-info for the owner to approve before any action.
 - **items** - the work-item model where the folder is the status truth, gated by the Definition of Done.
 - **requirements-verbatim** - captures a requirement, decision, approval, or GO word-for-word into an append-only dated log so it survives compaction.
 - **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit.
