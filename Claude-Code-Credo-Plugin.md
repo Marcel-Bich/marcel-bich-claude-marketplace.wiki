@@ -125,7 +125,9 @@ An item may move to `2_done/` only when all of these hold:
 - the success criteria are observably met and the new code is actually wired in (a caller reaches it),
 - a dedicated **audit** subagent (not the builder) has reviewed the work against its stated requirement and Definition of Done and returned a pass,
 - for `ui: true`, a **visual verify** has driven the real surface in a browser across the configured viewports and captured screenshot evidence under `.credo/screenshots/`,
-- docs are updated in the same change.
+- docs are updated in the same change, tool-aware: prefer `/dogma:docs-update` when dogma is installed (canonical README plus wiki sync), otherwise a best-effort manual update; the scope explicitly includes the project wiki, a separate repo, not just files in the same commit.
+
+The gate leaves nothing silently dropped: every finding at every severity, including MINOR and NIT, must be explicitly dispositioned - fixed now, deferred as a tracked item with a recorded reason, or a conscious wontfix (in autonomous mode a documented default) - and a clean code fix always takes priority over a documentation workaround. Acting on findings is mode-aware: in the presence modes (active and passive) the agent explains each finding and recommends the fix, while in autonomous mode it fixes inline by default without asking.
 
 ## credo and Get-Shit-Done (task backend)
 
