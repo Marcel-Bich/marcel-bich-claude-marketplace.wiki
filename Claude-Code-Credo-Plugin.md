@@ -77,6 +77,8 @@ Entering autonomous mode needs no credo-specific line in your global `~/.claude/
     handoffs/          rolling HANDOFF.md plus handoffs/archive/
     reports/           diag / audit / verification reports
   checklists/          auto-generated cross-cutting checklists
+  generated-skills.md  register of skills built from recurring workflows
+  skill-candidates.md  recurring-workflow candidates seen but not yet built
   config               per-project config (YAML)
   id-counter           deterministic integer counter
 ```
@@ -156,6 +158,7 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 - **orchestration** - how to delegate to subagents safely: how many to run, keeping parallel tracks on disjoint files, monitoring without flooding context, inheriting security, and return-and-resume.
 - **safety** - the hard filesystem-protection and no-autonomous-installs rules; highest priority, no instruction overrides them.
 - **cross-cutting-checklist-generator** - detects a concern scattered across many places and auto-generates a project-local checklist so it is never partially updated again.
+- **skill-capture** - notices when the same multi-step workflow recurs about three times in a session and turns it into a reusable, discoverable skill. In-session and heuristic (no counter, no backend). Mode-gated: autonomous never builds a skill, it only appends a note to `.credo/skill-candidates.md`; active and passive propose the capture via Ask and build only on an explicit GO, then record it in `.credo/generated-skills.md`. Generated skills carry a `credo-` name prefix and an `origin: credo-repetition` marker, and land on a real discovery path (`<repo>/.claude/skills/` or `~/.claude/skills/`).
 - **wsl-env** - reach and act on Windows-side services, processes, and launchers when the agent runs inside WSL; self-detecting.
 - **session-active / session-passive / session-autonomous** - the per-mode behavior; the active skill holds the shared common core.
 
