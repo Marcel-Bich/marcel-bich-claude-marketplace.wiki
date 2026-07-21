@@ -105,7 +105,7 @@ The builtin template ships universal, safe-for-everyone defaults: the verify vie
 
 ### Deterministic id-counter
 
-Item ids come from `scripts/credo-id-next.sh`. The counter file holds the last id given out; allocation is atomic under `flock` (read, increment, write, print). It never scans the folders to pick a number, so a deleted item id is never reused. A recovery fallback (max existing id plus one) applies only if the counter file is missing. Always take an id from the helper; never derive it from folder contents.
+Item ids come from `scripts/credo-id-next.sh`. The counter file holds the last id given out; allocation is atomic under `flock`: read the counter, scan the items tree, take `max(counter, highest existing id) + 1`, write it back, print it. The counter, not the folder, decides the number - deleting the highest item never lowers the next id, so a deleted id is never reused. The folder scan is a safety floor only: it lifts a counter that fell behind the items on disk (branch merge, clone, backup restore, sync) so a stale or rolled-back counter can never reissue a used id, and prints a drift warning to stderr when it does. stdout carries only the id. Always take an id from the helper; never hand-pick one.
 
 ## The Item Workflow
 
