@@ -517,7 +517,7 @@ Only activates when `DOGMA-PERMISSIONS.md` has review configured:
 - `[x] nach Umsetzung` or `[x] after implementation`
 - Or a `## Workflow` section with `[x].*review`
 
-Suggests spawning: code-reviewer, silent-failure-hunter, or type-design-analyzer.
+Suggests spawning a review agent - whatever specialized reviewer your environment actually lists (verify the name first), else general-purpose.
 
 **Toggle:** `CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false`
 
