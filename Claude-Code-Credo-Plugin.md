@@ -64,7 +64,7 @@ Entering autonomous mode needs no credo-specific line in your global `~/.claude/
 
 ## The `.credo/` Structure
 
-`scripts/credo-init.sh` creates a per-project `.credo/` tree in the target repo (idempotent) and adds the git-exclude lines so `.credo/**` is not committed. The layout:
+`scripts/credo-init.sh` creates a per-project `.credo/` tree in the target repo (idempotent) and adds the git-exclude lines so `.credo/**` is not committed by default (except `RULES.md`, see below). The layout:
 
 ```
 .credo/
@@ -85,15 +85,16 @@ Entering autonomous mode needs no credo-specific line in your global `~/.claude/
   skill-candidates.md  recurring-workflow candidates seen but not yet built
   config               per-project config (YAML)
   id-counter           deterministic integer counter
+  RULES.md             per-repo special rules (grants); versioned by default
 ```
 
-`.credo/**` is deliberately kept out of git. Persistence across a compact is the files on disk plus your normal backups, not commits.
+`.credo/**` is deliberately kept out of git, with ONE exception: `RULES.md` (per-repo special rules) is versioned by default, because those rules are meant to travel with the repo. Everything else's persistence across a compact is the files on disk plus your normal backups, not commits.
 
 To onboard an existing repository into this structure, run `/credo:migrate` - it sets up `.credo/` and walks the repo through the migration procedure once.
 
 ### Where credo targets (hub-aware)
 
-credo resolves the target `.credo/` in this order: the `CREDO_DIR` environment variable, then a session pin set with `/credo:project <path>`, then the current repo (git top-level of the shell cwd). This matters when you launch work from a shared hub directory instead of from inside the repo you are editing: pin the real target with `/credo:project <path>` and the item tree, config, and task backend all resolve to that repo, wherever the shell sits.
+credo resolves the target `.credo/` in this order: the `CREDO_DIR` environment variable, then a session pin set with `/credo:project <path>`, then the current repo (git top-level of the shell cwd). This matters when you launch work from a shared hub directory instead of from inside the repo you are editing: pin the real target with `/credo:project <path>` and the item tree, config, task backend, and the per-repo `RULES.md` all resolve to that repo, wherever the shell sits.
 
 A directory can be marked as a hub with `hub: true` in its `.credo/config`. credo never auto-targets a hub's own `.credo/` - it always requires an explicit target (a pin or `CREDO_DIR`), so a launch hub that also has its own credo project is never silently used for work that belongs to another repo. To prevent silent mistakes, `credo-init` refuses to create a new `.credo/` at a hub or an ambiguous location and asks for the target instead; `/credo:setup` handles this with a short question and writes the `hub: true` marker for you when you confirm - you never edit config by hand.
 
@@ -157,6 +158,7 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 - **pr-vetting** - rigorous multi-subagent vetting of external pull requests across technical, security, value/fit, contributor reputation, and license/compliance dimensions, with automated mass-PR / product-injection detection; merges findings into one decision-ready report while the merge/close decision stays with the maintainer.
 - **issue-triage** - selection-first GitHub issue triage: shortlist and prioritize before deep-triaging chosen issues via parallel subagents, then recommend close/fix/keep/needs-info for the owner to approve before any action.
 - **items** - the work-item model where the folder is the status truth, gated by the Definition of Done.
+- **rules** - per-repo special rules in `.credo/RULES.md`: project-local grants that widen credo's autonomy for that one repo (for example "restarting local services is always allowed without asking" in a debug-only repo). Loaded and honored every session and inside subagents, versioned so they travel with the repo, resolved via the project layer (works from a hub). Grants can only widen latitude within the safety floor (precedence: safety > DOGMA-PERMISSIONS > RULES.md > defaults); set one any time by just asking.
 - **requirements-verbatim** - captures a requirement, decision, approval, or GO word-for-word into an append-only dated log so it survives compaction.
 - **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit. In autonomous mode the guardrails are unconditional: percentages come only from the limit cache, so without a fresh cache no percentage cap (schedule or fail-safe) is enforceable and only a wall-clock timebox applies - at mode entry with an absent or stale cache the agent asks how to proceed (install the limit plugin, run a wall-clock timebox, or proceed at an explicitly accepted risk) instead of running blind. When the weekly cap is near and its reset falls on the same local calendar day, the run pauses across the reset (`budget.weekly_pause.enabled`, default true; `budget.weekly_pause.switch_percent`, default 97) and resumes on the fresh budget; the 99% weekly hibernate stays only as the last-resort net, used when the reset lands on a different day.
 - **compact-plus** - secures everything the user approved before a context compaction, then reports whether it is safe to compact. It does not run `/compact` itself.
