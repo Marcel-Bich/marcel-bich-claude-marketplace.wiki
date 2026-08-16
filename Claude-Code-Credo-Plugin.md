@@ -173,6 +173,18 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 
 credo primes every subagent at start. The `SubagentStart` hook (`credo-subagent-inject.sh`) injects the load-bearing rules (inherited security, quality gates, honesty, delegation rules, output hygiene) into each subagent before its first prompt, for all subagent types. This complements the skill descriptions, which are written to auto-trigger inside subagents as well. So even a main agent that only delegates gets correct results, independently of its own context state. The hook only adds context; it cannot block subagent creation.
 
+## Cross-Profile Peer Bridge
+
+Cross-session messaging (`ListAgents` / `SendMessage`) only discovers peers that share the same `sessions/` registry. Sessions started under different profiles - a different `CLAUDE_CONFIG_DIR`, for example `~/.claude` versus `~/.claude-private` - register in separate `sessions/` directories and therefore cannot see or message each other by default, even though the inbox sockets live in one shared runtime directory and the transport itself works across profiles. Because agents talking to each other regardless of profile is part of the workflow, credo bridges this gap.
+
+The `credo-peer-bridge.sh` hook (wired into `SessionStart`, `UserPromptSubmit`, and `PostToolUse`) autodiscovers sibling profiles (`~/.claude*` directories that own a `sessions/` registry) and mirrors each **live** peer descriptor into the current profile's `sessions/` directory as a regular file tagged with an ownership marker (`credoPeerBridge`). That makes cross-profile peers appear in `ListAgents` and become reachable via `SendMessage`. Regular-file copies are used deliberately: the discovery reader enumerates regular files only and does not follow symlinks.
+
+- **Resume stays clean.** `/resume` reads transcripts under `projects/`, never `sessions/`. A mirrored descriptor has no local transcript, so it never appears in the resume picker. Work and private history stay fully separate.
+- **Safe by construction.** The hook only ever removes files that carry its own marker (plus leftover legacy symlinks and its own temp files). A real local descriptor is an unmarked regular file and is never touched or overwritten - even if the OS later reuses a pid, because the CLI's overwrite drops the marker along with it. It never removes directories and never touches anything outside `<config>/sessions/`, and it always exits 0 so it cannot surface as a hook error.
+- **Freshness.** Live peers are mirrored on session start and refreshed during activity; entries whose source session has ended (its pid is gone) are pruned on the next run.
+- **Disable** with `CREDO_PEER_BRIDGE=0`.
+- **Caveat.** The descriptor format is internal to Claude Code and undocumented, so a future version may change it. The bridge is fail-safe: if that happens, peers simply stop appearing and nothing is corrupted.
+
 ## Dependencies
 
 credo works on its own. Two touchpoints are external.
