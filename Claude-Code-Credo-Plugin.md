@@ -73,7 +73,7 @@ Entering autonomous mode needs no credo-specific line in your global `~/.claude/
   items/
     1_todo/{1_clarify,2_go,3_blocked}
     2_done/
-    3_verified/        only the user files here
+    3_verified/        human-authorized; agent files here only on your explicit instruction
     4_archived/
     parked/{hold,future}
   process/
@@ -130,7 +130,7 @@ The lifecycle, moving the file with `scripts/credo-item-move.sh`:
 2. **go** (`items/1_todo/2_go/`) - the user gave an explicit GO; ready to build (go=go: never self-demoted for size, UI, or "not sure it is verifiable"). The one sanctioned way back is the **Named-Decision-Test**: a genuine user-only decision surfacing mid-build sends the item to `1_clarify` marked URGENT - never "too big / too hard".
 3. **blocked** (`items/1_todo/3_blocked/`) - GO'd but hard-blocked by another, unbuilt credo item (structured `blocked_by`/`blocks` relations). Auto-returns to `2_go` when the blocker is done. Distinct from `parked/hold`, which is for an external dependency. "Too big / too hard" is never a block.
 4. **done** (`items/2_done/`) - built and wired, and the Definition of Done gate has passed.
-5. **verified** (`items/3_verified/`) - only the user moves an item here.
+5. **verified** (`items/3_verified/`) - human-authorized. The agent never self-verifies, but may perform the mechanical move on your explicit instruction (`credo-item-move.sh <id> verified --user-authorized`). Raw `mv`/`git mv` of item files is blocked and redirected to the move helper.
 
 Parked work lives under `items/parked/{hold,future}`; abandoned work under `items/4_archived/`.
 
