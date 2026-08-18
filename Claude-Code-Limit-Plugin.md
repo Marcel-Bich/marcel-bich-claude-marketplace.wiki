@@ -125,6 +125,11 @@ stale. With it the usage stays live even while a subagent works. It does not inc
 calls: the statusline is token-free and reads a cache, and the token-owning refresh keeps
 its own throttle (a floor plus a jittered 90-150s cadence, guarded by a lock).
 
+If you configured the statusline before `refreshInterval` existed, a SessionStart hook
+detects the missing field and the agent offers to add it for you (with a backup; a restart
+activates it). Opt out or set the value with `CLAUDE_MB_LIMIT_AUTO_REFRESH_INTERVAL`
+(`0` disables, a positive integer sets the seconds).
+
 **Note:** Restart Claude Code after changing settings.json.
 
 ## Optional: Combining with ccstatusline
