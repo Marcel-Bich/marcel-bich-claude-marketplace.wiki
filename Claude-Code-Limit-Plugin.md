@@ -112,10 +112,18 @@ After installation, add the statusline configuration to `~/.claude/settings.json
 {
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/plugins/marketplaces/marcel-bich-claude-marketplace/plugins/limit/scripts/usage-statusline.sh"
+    "command": "~/.claude/plugins/marketplaces/marcel-bich-claude-marketplace/plugins/limit/scripts/usage-statusline.sh",
+    "refreshInterval": 5
   }
 }
 ```
+
+`refreshInterval` (seconds) makes Claude Code re-render the statusline on a timer, not only
+on assistant messages. Without it the statusline freezes while the main session is idle -
+for example during a long-running subagent - so the remaining budget you see can be minutes
+stale. With it the usage stays live even while a subagent works. It does not increase API
+calls: the statusline is token-free and reads a cache, and the token-owning refresh keeps
+its own throttle (a floor plus a jittered 90-150s cadence, guarded by a lock).
 
 **Note:** Restart Claude Code after changing settings.json.
 
