@@ -129,10 +129,26 @@ stale. With it the usage stays live even while a subagent works. It does not inc
 calls: the statusline is token-free and reads a cache, and the token-owning refresh keeps
 its own throttle (a floor plus a jittered 90-150s cadence, guarded by a lock).
 
-If you configured the statusline before `refreshInterval` existed, a SessionStart hook
-detects the missing field and the agent offers to add it for you (with a backup; a restart
-activates it). Opt out or set the value with `CLAUDE_MB_LIMIT_AUTO_REFRESH_INTERVAL`
-(`0` disables, a positive integer sets the seconds).
+If you configured the statusline before `refreshInterval` existed AND the limit plugin is
+enabled, a SessionStart hook detects the missing field and adds it deterministically (with a
+backup; a restart activates it). Opt out or set the value with
+`CLAUDE_MB_LIMIT_AUTO_REFRESH_INTERVAL` (`0` disables, a positive integer sets the seconds).
+Plugin hooks do not run when the plugin is disabled, so a statusline-only setup (plugin
+installed but disabled) is NOT auto-healed - add `refreshInterval` manually as shown above.
+
+**What updates live, and what counts subagents.** On each render the script recomputes its
+self-sourced values: the 5h / 7d / weekly bars (account-wide API usage, so subagent
+consumption IS included), session timing, git, and the JSONL-based lifetime token/cost
+totals (main + subagents). These stay current on every tick, even while a subagent runs.
+The values Claude Code passes on stdin behave differently: the session cost
+(`total_cost_usd`) is session-wide and so does include subagent API calls, whereas the
+context-window tokens and percentage reflect only the main conversation's most recent API
+response - subagents have their own separate context windows and are not summed into it.
+Measured behavior: the session cost updates live on each render while a subagent runs - it
+does not wait for the subagent to return (the main context stays frozen meanwhile, since it
+reflects only the main conversation). So the session cost, the account-wide 5h / 7d bars, and
+the lifetime totals all track subagent consumption live; only the context-window
+tokens/percentage stay main-only.
 
 **Note:** Restart Claude Code after changing settings.json.
 
@@ -254,7 +270,8 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_RESET` | `true` | Show reset times |
 | `CLAUDE_MB_LIMIT_SHOW_ERRORS` | `false` | Show "limit: error" on failures |
 | `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug_${PROFILE_NAME}.log |
-| `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Cache duration in seconds (rate limiting) |
+| `CLAUDE_MB_LIMIT_REFRESH_CADENCE` | `150` | Base seconds between usage-API refreshes; plus 0-60s jitter -> 150-210s (avg ~180). This is the knob for usage-endpoint rate limits |
+| `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Max age (seconds) of the local JSONL token-accounting scan cache. No API calls - unrelated to rate limits |
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
 | `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking (device-local usage) |
 | `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom device label for highscore display |
@@ -563,9 +580,9 @@ State is stored in `~/.claude/marcel-bich-claude-marketplace/limit/`:
 
 ### Rate Limiting
 
-To avoid excessive API calls, responses are cached for 2 minutes by default. The cache is stored in `/tmp/claude-mb-limit-cache_${PROFILE_NAME}.json`. You can adjust the cache duration via `CLAUDE_MB_LIMIT_CACHE_AGE` (in seconds).
+To avoid excessive API calls, the usage endpoint is only re-fetched on a jittered cadence (default 150-210s, avg ~180), with a 60s hard floor and error backoff. The cache is stored in `/tmp/claude-mb-limit-cache_${PROFILE_NAME}.json`. If you hit usage-endpoint rate limits, raise the cadence via `CLAUDE_MB_LIMIT_REFRESH_CADENCE` (base seconds, default 150). Note: `CLAUDE_MB_LIMIT_CACHE_AGE` is a different setting - it only bounds the local JSONL token-accounting scan and makes no API calls, so it has no effect on rate limits.
 
-**Warning:** Do not set the cache duration lower than the default. Anthropic may rate-limit or block your account if you make too many API requests. The 2-minute default is a safe value.
+**Warning:** Do not lower `CLAUDE_MB_LIMIT_REFRESH_CADENCE` below the default. Anthropic may rate-limit or block your account if you make too many usage-endpoint requests. The default is a safe value - raise it, do not lower it.
 
 ## Troubleshooting
 
