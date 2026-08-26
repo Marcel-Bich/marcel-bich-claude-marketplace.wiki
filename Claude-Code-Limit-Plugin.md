@@ -280,13 +280,15 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_HISTORY_ENABLED` | `true` | Enable history tracking for average display |
 | `CLAUDE_MB_LIMIT_HISTORY_INTERVAL` | `600` | Minimum seconds between history writes (10 min) |
 | `CLAUDE_MB_LIMIT_HISTORY_DAYS` | `28` | History retention in days |
-| `CLAUDE_MB_LIMIT_PROGRESSBAR_MODE` | `auto-compact` | Progress bar mode (auto-compact uses ContextLeft as threshold) |
-| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `85` | Auto-compact threshold percentage (used by auto-compact mode) |
+| `CLAUDE_MB_LIMIT_PROGRESSBAR_MODE` | `auto-compact` | Progress bar mode. `auto-compact`: 100% = the auto-compact trigger point (a tacho); `full`: 100% = the full context window |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | (unset) | Exact auto-compact trigger point in tokens. Highest precedence; capped at the window size. No tilde |
+| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | (unset) | Exact auto-compact trigger as a percentage (1-100) of the full window. No tilde |
+| `CLAUDE_MB_LIMIT_AUTOCOMPACT_FALLBACK_PCT` | `83` | Conservative fallback percentage used only when the real trigger is unknown. Shown with a leading `~` (estimated) |
 | `CLAUDE_MB_LIMIT_CTX_CACHE` | `true` | Statusline writes a per-session cache `/tmp/claude-mb-context-cache_${session_id}.json` (window size, limits, cost) |
 | `CLAUDE_MB_LIMIT_INJECT` | `true` | Inject hook feeds a short status line into the agent's context (UserPromptSubmit + PostToolUse) |
 | `CLAUDE_MB_LIMIT_COMPACT_SKILL` | (unset) | The skill the agent should run when a threshold is reached, e.g. `/my-skill`. Empty = status only, no skill named |
 | `CLAUDE_MB_LIMIT_INJECT_INTERVAL` | `180` | Minimum seconds between routine status injects (throttle) |
-| `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS` | `70,90` | Comma-separated context-fill % at which the skill hint fires (any count, e.g. `33,66,92`) |
+| `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS` | `80,92` | Comma-separated %% of the way to auto-compact at which the skill hint fires (any count, e.g. `33,66,92`) |
 | `CLAUDE_MB_LIMIT_INJECT_MAX_AGE` | `300` | Ignore the cache (inject nothing) if older than this many seconds - avoids reporting stale numbers |
 
 ### Multi-Account Support
@@ -354,13 +356,22 @@ You decide what runs at the thresholds. This plugin ships no skill of its own: s
 `CLAUDE_MB_LIMIT_COMPACT_SKILL` to whatever skill should auto-run (any skill, e.g.
 `/my-skill`). If it is unset, the agent only gets a "secure progress" hint without a
 skill name. Set the trigger points with `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS`
-(comma-separated, any number of values, e.g. `70,90` or `33,66,92`).
+(comma-separated, any number of values, e.g. `80,92` or `33,66,92`).
+
+Since limit v2.32.0 the context percentage is a tacho: the fill relative to the
+auto-compact trigger point, not the full window. So the threshold values are percent
+of the way to auto-compact. A leading `~` on the percentage means the trigger point is
+an estimate (the conservative fallback) rather than a value read from a setting or env
+override. The trigger point is resolved in this precedence: `CLAUDE_CODE_AUTO_COMPACT_WINDOW`
+(exact tokens) -> the `autoCompactWindow` setting -> `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`
+(exact percent of the full window) -> the `CLAUDE_MB_LIMIT_AUTOCOMPACT_FALLBACK_PCT`
+fallback (default 83, shown with `~`).
 
 Example injected line (with `CLAUDE_MB_LIMIT_COMPACT_SKILL=/my-skill`):
 
 ```
-[limit] Context 72% (720k/1.0M) | 5h 64% | Weekly 31% | $4.20
-ACTION: Context-Fill >= 70% - run /my-skill now to secure progress before an auto-compact.
+[limit] Context ~85% (170k/200k) | 5h 64% | Weekly 31% | $4.20
+ACTION: Context at >= 80% of the way to auto-compact - run /my-skill now to secure progress before it triggers.
 ```
 
 ## Highscore Tracking
