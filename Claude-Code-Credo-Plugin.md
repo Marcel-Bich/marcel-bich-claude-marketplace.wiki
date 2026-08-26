@@ -43,6 +43,13 @@ After installing, run `/credo:setup` to initialize a project and, optionally, pr
 | `/credo:session-active` | Set the session mode to active |
 | `/credo:session-passive` | Set the session mode to passive |
 | `/credo:session-autonomous` | Set the session mode to autonomous |
+| `/credo:role-task` | Set this session's default role to task/build (owns implementing GO items incl. commits/push per dogma) |
+| `/credo:role-plan` | Set this session's default role to plan/clarify (owns clarifying 1_clarify items, no commits/push) |
+| `/credo:role-clear` | Clear this session's default role (back to no role; the agent does everything) |
+| `/credo:sandbox-promote` | Promote an accepted sandbox artifact from `.credo/sandbox-tmp/` to `.credo/sandbox/` |
+| `/credo:explain` | Explain something in depth (what/why/example/consequences) |
+| `/credo:disable` | Disable credo for this directory (silence onboarding and the [credo] line here, reversible) |
+| `/credo:enable` | Enable credo for this directory (opt in; overrides a previous decline) |
 
 Skills and hooks are auto-discovered by Claude Code from the `skills/` and `hooks/` directories, so only the commands are declared in the manifest.
 
@@ -61,6 +68,14 @@ A `SessionStart` hook (`credo-session-start.sh`) makes each session credo-aware,
 - **autonomous** (`/credo:session-autonomous`) - approved GO items are worked unattended. Keep-alive is hook-enforced: a registered `Stop` hook (`credo-autonomy-keepalive.sh`) blocks a stop when autonomy is active and no self-wake is scheduled, and instructs the agent to call ScheduleWakeup (and mark it); a registered `UserPromptSubmit` hook turns autonomy off on any real user message. This is a nudge, not a guarantee of infinite wakefulness (staying awake still relies on the agent then scheduling the wake), and it is loop-safe (at most one forced continuation per stop via the `stop_hook_active` guard) and completely inert outside autonomous mode. Budget caps are enforced, ntfy sends immediate come-to-PC pushes (questions, blockers, completion) plus a mandatory content-rich progress digest on a fixed interval, and progress is secured via compact-plus. Near a weekly-limit reset that falls on the same local calendar day the run pauses across the reset via chained wake-ups and resumes on the fresh budget rather than stopping; at the end of a run the machine is only powered down if you opted in at setup (see below).
 
 Each command sets the mode and loads its skill. The three session skills share one canonical common core (defined in the session-active skill) and layer their mode-specific rules on top.
+
+### Session Roles
+
+Orthogonal to the mode, a session can carry a persistent default role that scopes which part of the item lifecycle it owns. Like the mode, the role is stored on disk keyed by the session id, so it survives compaction and new prompts.
+
+- **plan/clarify** (`/credo:role-plan`) - owns clarifying `1_clarify` items; it does not commit or push.
+- **task/build** (`/credo:role-task`) - owns implementing GO items, including commits and push per dogma.
+- **none** (`/credo:role-clear`) - clears the role, back to no role, so the agent does everything.
 
 Entering autonomous mode needs no credo-specific line in your global `~/.claude/CLAUDE.md`. Two fail-safe mechanisms bootstrap it, and neither turns autonomy on by itself: the `session-autonomous` skill auto-triggers on an unambiguous full-autonomy or AFK-handoff grant (it recognizes both English and German phrasings) and confirms first when the grant is vague - a loose "keep going" or "carry on" is not such a grant; and `session-mode-inject.sh` adds one informational hint line when no mode is set, pointing at `/credo:session-autonomous` and the active/passive commands, without setting any flag or running any command (toggle with `CREDO_AUTONOMY_BOOTSTRAP`, default true). Net effect: a user who never asks for autonomy is never made autonomous, and the host global CLAUDE.md needs no credo-specific line.
 
@@ -131,7 +146,7 @@ A work item is one Markdown file (`templates/item.template.md`). Its frontmatter
 The lifecycle, moving the file with `scripts/credo-item-move.sh`:
 
 1. **clarify** (`items/1_todo/1_clarify/`) - requirement captured verbatim, success criteria drafted.
-2. **go** (`items/1_todo/2_go/`) - the user gave an explicit GO; ready to build (go=go: never self-demoted for size, UI, or "not sure it is verifiable"). The one sanctioned way back is the **Named-Decision-Test**: a genuine user-only decision surfacing mid-build sends the item to `1_clarify` marked URGENT - never "too big / too hard".
+2. **go** (`items/1_todo/2_go/`) - the user gave an explicit GO; ready to build (go=go: never self-demoted for size, UI, or "not sure it is verifiable"). A stale-looking body is likewise never a reason to self-skip or demote a `2_go` item (body-freshness invariant). The one sanctioned way back is the **Named-Decision-Test**: a genuine user-only decision surfacing mid-build sends the item to `1_clarify` marked URGENT - never "too big / too hard".
 3. **blocked** (`items/1_todo/3_blocked/`) - GO'd but hard-blocked by another, unbuilt credo item (structured `blocked_by`/`blocks` relations). Auto-returns to `2_go` when the blocker is done. Distinct from `parked/hold`, which is for an external dependency. "Too big / too hard" is never a block.
 4. **done** (`items/2_done/`) - built and wired, and the Definition of Done gate has passed.
 5. **verified** (`items/3_verified/`) - human-authorized. The agent never self-verifies, but may perform the mechanical move on your explicit instruction (`credo-item-move.sh <id> verified --user-authorized`). Raw `mv`/`git mv` of item files is blocked and redirected to the move helper.
@@ -170,6 +185,7 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 - **pr-vetting** - rigorous multi-subagent vetting of external pull requests across technical, security, value/fit, contributor reputation, and license/compliance dimensions, with automated mass-PR / product-injection detection; merges findings into one decision-ready report while the merge/close decision stays with the maintainer.
 - **issue-triage** - selection-first GitHub issue triage: shortlist and prioritize before deep-triaging chosen issues via parallel subagents, then recommend close/fix/keep/needs-info for the owner to approve before any action.
 - **items** - the work-item model where the folder is the status truth, gated by the Definition of Done.
+- **sandbox** - WRITE pre-work for a `1_clarify` item blocked by a knowledge gap (a missing measurement, a mockup, or a feasibility proof), done under `.credo/sandbox-tmp/` without touching production code and without git, so the task/build agent is never disturbed. An accepted artifact is promoted to `.credo/sandbox/` via `/credo:sandbox-promote`.
 - **rules** - per-repo special rules in `.credo/RULES.md`: project-local grants that widen credo's autonomy for that one repo (for example "restarting local services is always allowed without asking" in a debug-only repo). Loaded and honored every session and inside subagents, versioned so they travel with the repo, resolved via the project layer (works from a hub). Grants can only widen latitude within the safety floor (precedence: safety > DOGMA-PERMISSIONS > RULES.md > defaults); set one any time by just asking.
 - **requirements-verbatim** - captures a requirement, decision, approval, or GO word-for-word into an append-only dated log so it survives compaction.
 - **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit. In autonomous mode the guardrails are unconditional: percentages come only from the limit cache, so without a fresh cache no percentage cap (schedule or fail-safe) is enforceable and only a wall-clock timebox applies - at mode entry with an absent or stale cache the agent asks how to proceed (install the limit plugin, run a wall-clock timebox, or proceed at an explicitly accepted risk) instead of running blind. When the weekly cap is near and its reset falls on the same local calendar day, the run pauses across the reset (`budget.weekly_pause.enabled`, default true; `budget.weekly_pause.switch_percent`, default 97) and resumes on the fresh budget; the 99% weekly hibernate stays only as the last-resort net, used when the reset lands on a different day.
@@ -222,7 +238,7 @@ Push notifications use `ntfy`. The topic is a personal field in the credo config
 
 No configuration is required to start. Run `/credo:setup` to initialize a project and, optionally, pre-fill the global config. Per-project settings live in `.credo/config`; personal and environment-specific fields are filled just-in-time by the skill that needs them, with permission per change (see the config cascade above).
 
-Machine power-down at the end of an autonomous run is opt-in and default-off, so a server running autonomous work is never suspended by surprise. `/credo:setup` handles it: it detects the platform (WSL, native Linux, macOS), checks Linux `/sys/power/state` availability, and stores the mode and exact command - `sleep.enabled` (default false), `sleep.mode` (`suspend` standby or `hibernate`), and `sleep.command`. WSL defaults to hibernate (`shutdown.exe /h`), native Linux to standby (`systemctl suspend`), and the proposed command is user-overridable; at runtime the exact stored command runs, while an enabled-but-unconfigured command ends the run cleanly instead of guessing. Setup also decides ntfy once: it is used when a topic is configured and silently skipped otherwise, and a decline is recorded as `personal.ntfy_optout` so setup does not ask again.
+Machine power-down at the end of an autonomous run is opt-in and default-off, so a server running autonomous work is never suspended by surprise. `/credo:setup` handles it: it detects the platform (WSL, native Linux, macOS), checks Linux `/sys/power/state` availability, and stores the mode and exact command - `sleep.enabled` (default false), `sleep.mode` (`suspend` standby or `hibernate`), and `sleep.command`. WSL defaults to hibernate (`shutdown.exe /h`), native Linux to standby (`systemctl suspend`), and the proposed command is user-overridable; at runtime the exact stored command runs, while an enabled-but-unconfigured command ends the run cleanly instead of guessing. An explicit session-suspend instruction (for example "suspend when done") overrides the default-off for that run and persists across compaction. Setup also decides ntfy once: it is used when a topic is configured and silently skipped otherwise, and a decline is recorded as `personal.ntfy_optout` so setup does not ask again.
 
 ## Source Code
 

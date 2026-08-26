@@ -8,8 +8,8 @@ Installer for the Get-Shit-Done workflow system (own secured & frozen fork, mark
 
 This plugin is an **installer** that copies GSD commands and resources to the correct locations:
 
-- `~/.claude/commands/gsd/` (slash commands)
-- `~/.claude/get-shit-done/` (templates, workflows, references)
+- `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/commands/gsd/` (slash commands)
+- `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/get-shit-done/` (templates, workflows, references)
 
 After setup, you use the GSD commands directly. Only markdown skills are installed - no executable code, hooks, or npm packages.
 
@@ -33,8 +33,8 @@ Then run once to install GSD:
 
 | Command | Description |
 |---------|-------------|
-| `/gsd:setup` | Install GSD to ~/.claude/ |
-| `/gsd:uninstall` | Remove GSD from ~/.claude/ |
+| `/gsd:setup` | Install GSD into the active Claude config dir (`${CLAUDE_CONFIG_DIR:-$HOME/.claude}`) |
+| `/gsd:uninstall` | Remove GSD from the active Claude config dir (`${CLAUDE_CONFIG_DIR:-$HOME/.claude}`) |
 
 After setup, use the GSD commands (e.g., `/gsd:new-project`, `/gsd:map-codebase`, `/gsd:help`).
 

@@ -270,6 +270,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_RESET` | `true` | Show reset times |
 | `CLAUDE_MB_LIMIT_SHOW_ERRORS` | `false` | Show "limit: error" on failures |
 | `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug_${PROFILE_NAME}.log |
+| `CLAUDE_MB_LIMIT_AUTO_REFRESH_INTERVAL` | `20` | Statusline `refreshInterval` (seconds) the SessionStart hook adds when the field is missing; `0` disables the auto-heal, a positive integer sets the seconds |
 | `CLAUDE_MB_LIMIT_REFRESH_CADENCE` | `150` | Base seconds between usage-API refreshes; plus 0-60s jitter -> 150-210s (avg ~180). This is the knob for usage-endpoint rate limits |
 | `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Max age (seconds) of the local JSONL token-accounting scan cache. No API calls - unrelated to rate limits |
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
@@ -287,7 +288,8 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_CTX_CACHE` | `true` | Statusline writes a per-session cache `/tmp/claude-mb-context-cache_${session_id}.json` (window size, limits, cost) |
 | `CLAUDE_MB_LIMIT_INJECT` | `true` | Inject hook feeds a short status line into the agent's context (UserPromptSubmit + PostToolUse) |
 | `CLAUDE_MB_LIMIT_COMPACT_SKILL` | (unset) | The skill the agent should run when a threshold is reached, e.g. `/my-skill`. Empty = status only, no skill named |
-| `CLAUDE_MB_LIMIT_INJECT_INTERVAL` | `180` | Minimum seconds between routine status injects (throttle) |
+| `CLAUDE_MB_LIMIT_INJECT_INTERVAL` | `120` | Minimum seconds between routine status injects (throttle) |
+| `CLAUDE_MB_LIMIT_INJECT_DELTA` | `1` | Minimum change (pct points) in ctx/5h/weekly to re-inject a routine status (delta-guard) |
 | `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS` | `80,92` | Comma-separated %% of the way to auto-compact at which the skill hint fires (any count, e.g. `33,66,92`) |
 | `CLAUDE_MB_LIMIT_INJECT_MAX_AGE` | `300` | Ignore the cache (inject nothing) if older than this many seconds - avoids reporting stale numbers |
 
@@ -348,7 +350,9 @@ How it works:
   reads that cache and injects a short status line through `additionalContext` - visible
   to the agent, without flooding the user chat. It stays silent if the cache is missing
   or stale (`CLAUDE_MB_LIMIT_INJECT_MAX_AGE`), so it never reports outdated numbers.
-- It is **throttled** (`CLAUDE_MB_LIMIT_INJECT_INTERVAL`); each threshold in
+- It is **throttled** (`CLAUDE_MB_LIMIT_INJECT_INTERVAL`) and **delta-guarded**
+  (`CLAUDE_MB_LIMIT_INJECT_DELTA`): a routine status re-injects only when at least that many
+  percentage points changed in ctx/5h/weekly, so quiet phases inject nothing. Each threshold in
   `CLAUDE_MB_LIMIT_INJECT_THRESHOLDS` fires once and adds an action hint to run the
   skill from `CLAUDE_MB_LIMIT_COMPACT_SKILL`. Thresholds reset after a compact drops the fill.
 
