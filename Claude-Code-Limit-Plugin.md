@@ -15,7 +15,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **Highscore Tracking** - Track your highest token usage per plan (enabled by default)
 - **LimitAt Achievement** - Discover real plan limits when hitting >95% API usage
 - **CWD Display** - Current working directory
-- **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch
+- **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch, prefixed with `git: <parent>/<repo>` showing the resolved target repo (follows the agent into whatever repo it last worked in, even from a non-git hub directory)
 - **Context Metrics** - Used tokens, tokens left, context max, context left %
 - **Token Metrics** - Input, Output, Cached, User Tokens
 - **Session Info** - Session duration, API duration, session cost
@@ -33,6 +33,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 
 ```
 cwd: /home/user/projects/my-app
+git: projects/my-app
 [wt] main (+15,-3)⎇ feature-branch
 Tokens  -> Input: 8         Output: 308       Cached: 105.8k   User Tokens: 316
 Context -> UsedT: 966.2k   TkLeft: 48.3%     CtxMax: 60.4%     ContextLeft: 80.0%
@@ -52,6 +53,7 @@ Model names are colored: Haiku (silver), Sonnet (salmon/pink), Opus (gold).
 With high utilization (colored in terminal):
 ```
 cwd: /home/user/projects/my-app
+git: projects/my-app
 [wt] main (+0,-0)⎇ main
 Tokens  -> Input: 10        Output: 3         Cached: 99.7k    User Tokens: 13
 Context -> UsedT: 99.7k    TkLeft: 49.9%     CtxMax: 62.3%     ContextLeft: 80.0%
@@ -61,6 +63,22 @@ Session -> Sessn: 5m    APIuse: 2m    SnCost: $0.12
 7d all [===-------]  35% reset: 2026-01-09 20:00
 Sonnet 4 | Style: default | LifetimeTotal: 200.5k $0.12 | Device: my-desktop
 ```
+
+The `git:` line shows the resolved target repo as `<parent>/<repo>` (the last two path
+segments), and all git info below it (worktree, changes, branch) is read from that repo,
+not necessarily the cwd. The target is resolved in this order:
+
+1. **Work repo** - the repo the MAIN agent last worked in, captured live from its
+   Edit/Write and Bash `cd` / `git -C` calls by a PostToolUse hook. The line therefore
+   follows the agent into whatever repo it touches, even from a non-git hub directory.
+   Tracking is per-session (parallel sessions never collide) and subagents are excluded,
+   so only the main agent's own work moves the line. A SessionEnd hook cleans up the
+   per-session state file.
+2. **cwd discovery** - the repo found by walking up from the current working directory.
+3. **credo session-pin** - the repo pinned for the credo project layer (a soft
+   dependency; used as a fallback when the cwd is a hub with no git repo).
+
+Sources 1 and 3 are soft dependencies - without them, only cwd-based discovery is used.
 
 ## Color Coding
 
