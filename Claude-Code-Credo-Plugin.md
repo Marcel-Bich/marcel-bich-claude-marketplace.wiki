@@ -86,7 +86,7 @@ Entering autonomous mode needs no credo-specific line in your global `~/.claude/
 ```
 .credo/
   docs/                stable "how we work here" conventions
-  screenshots/         visual-verify evidence: <task>-<viewport>-<YYYY-MM-DD>.png
+  screenshots/         visual-verify evidence: <task>-<viewport>-<YYYY-MM-DD>.png (a PostToolUse hook files screenshots here automatically, even from a hub and for subagents)
   items/
     1_todo/{1_clarify,2_go,3_blocked}
     2_done/
