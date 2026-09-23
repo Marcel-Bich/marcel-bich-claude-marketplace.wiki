@@ -42,13 +42,19 @@ Session -> Sessn: 27h4m    APIuse: 1h14m    SnCost: $2.50
 5h all [==--------]  14% reset: 2026-01-08 22:00
 7d all [----------]   3% reset: 2026-01-09 20:00
 7d Sonnet [=====-----]  52% reset: 2026-01-09 20:00
-Opus 4.5 | Style: default | LifetimeTotal: 15.2M $27.38 | Device: my-desktop
+Opus 4.5 | High | default | LifetimeTotal: 15.2M $27.38 | Device: my-desktop
 -
 Session ID: 1d732ecd-141b-4e10-b222-820b8cc2c164    Profile: .claude
 Caption: Implement session caption in statusline
 ```
 
 Model names are colored: Haiku (silver), Sonnet (salmon/pink), Opus (gold).
+
+The model line reads `<Model> | <Effort> | <style> | LifetimeTotal: ... | Device: ...`. The effort
+level (Low/Medium/High/XHigh/Max) is the live session value from the statusline stdin
+`effort.level`, so it follows `/effort` changes immediately. The segment is omitted when the
+model does not support reasoning effort. Ultracode is reported by Claude Code as `xhigh` and
+therefore shows as `XHigh`.
 
 With high utilization (colored in terminal):
 ```
@@ -61,7 +67,7 @@ Session -> Sessn: 5m    APIuse: 2m    SnCost: $0.12
 -
 5h all [=========-]  85% reset: 2026-01-08 22:00
 7d all [===-------]  35% reset: 2026-01-09 20:00
-Sonnet 4 | Style: default | LifetimeTotal: 200.5k $0.12 | Device: my-desktop
+Sonnet 4 | Medium | default | LifetimeTotal: 200.5k $0.12 | Device: my-desktop
 ```
 
 The `git:` line shows the resolved target repo as `<parent>/<repo>` (the last two path
