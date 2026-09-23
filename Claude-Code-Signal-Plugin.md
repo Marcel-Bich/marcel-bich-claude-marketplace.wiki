@@ -63,6 +63,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_NOTIFY_SOUND_COMPLETE` | `0.4` | Completion sound volume (0-1, 0 = off) |
 | `CLAUDE_MB_NOTIFY_SOUND_ATTENTION` | `0.25` | Attention sound volume (0-1, 0 = off) |
 | `CLAUDE_MB_NOTIFY_SUBAGENT_TOOLS` | `true` | "Tool waiting" hints for subagent tool calls (true/false, `false` silences them) |
+| `CLAUDE_MB_NOTIFY_BYPASS_TOOLS` | `false` | "Tool waiting" hints in bypass permissions mode (true/false, `true` shows them anyway) |
 | `CLAUDE_MB_KITTY_TAB` | `true` | Kitty tab title indicator (true/false) |
 
 ### Sound Volume
@@ -92,7 +93,7 @@ When enabled (`CLAUDE_MB_NOTIFY_HAIKU=true`), the plugin uses Haiku to generate 
 - Triggered when Bash commands need approval
 - Shows the command being executed
 - Plays `message.oga` sound
-- **Skipped in bypass permissions mode (v1.3.0+):** `PreToolUse` fires before Claude Code decides whether to ask at all, so it is only a hint. With `permission_mode` `bypassPermissions` (e.g. `--dangerously-skip-permissions`) no tool ever waits, so no "Tool waiting" notification is sent. Real permission prompts still arrive via the Notification hook (`permission_prompt`).
+- **Skipped in bypass permissions mode (v1.3.0+):** `PreToolUse` fires before Claude Code decides whether to ask at all, so it is only a hint. With `permission_mode` `bypassPermissions` (e.g. `--dangerously-skip-permissions`) no tool ever waits, so no "Tool waiting" notification is sent. Real permission prompts still arrive via the Notification hook (`permission_prompt`). **(v1.5.1+)** Set `CLAUDE_MB_NOTIFY_BYPASS_TOOLS=true` to get the hints in bypass mode anyway.
 - **Subagent tool calls (v1.3.0+):** notified by default (`CLAUDE_MB_NOTIFY_SUBAGENT_TOOLS=true`); set it to `false` to silence "Tool waiting" hints for tool calls made by subagents
 
 ### Input Required (Notification)
