@@ -117,6 +117,17 @@ tmux: workspace | kitty: workspace
 
 `<event> | cwd: .../<parent>/<dir>` - the last two segments of the hook's cwd. Short paths with nothing to shorten are shown as is (`/`, `/tmp`, `/home/marcel`).
 
+`<event>` is `Tool waiting` for PreToolUse hints and `✨ Done` for Stop. **(v1.5.0+)** General notifications (permission prompt, waiting for input, questions) no longer use a fixed `Claude Code`; they show the session caption instead, first hit wins:
+
+1. `session_name` from the hook input (if Claude Code sends it)
+2. The latest `/rename` title of the session (the last `custom-title` entry in the session transcript, so a later rename wins)
+3. The caption of the [Limit](./Claude-Code-Limit-Plugin) statusline (its per-session cache `/tmp/claude-mb-limit-caption-<session_id>`: summary or first prompt; soft dependency)
+4. The kitty tab title (clean, same source as the last body line)
+5. The tmux session name of the pane
+6. `Claude Code`
+
+Captions longer than 60 characters are cut with `...`. Example: `plugin | cwd: .../marcel/workstation`.
+
 ### First body line: git repo
 
 `git: <parent>/<repo>` - the last two path segments of the repo toplevel (same format as the git line of the [Limit](./Claude-Code-Limit-Plugin) statusline, path only, no branch). The repo is resolved in this order, the first hit wins:
@@ -141,6 +152,12 @@ Each lookup has a short timeout; any failure silently drops that part.
 ### WSL2
 
 The Windows toast shows the body as a single wrapping text field, so on WSL2 the body lines are joined with ` | ` instead of line breaks (e.g. `git: Marcel-Bich/repo | Bash: ls -la | tmux: workspace`).
+
+### GNOME Shell line breaks (v1.5.0+)
+
+GNOME Shell (46 and older) replaces every `\n` in a notification body with a space, in the banner and in the expanded message list alike ([gnome-shell#7705](https://gitlab.gnome.org/GNOME/gnome-shell/-/issues/7705)). Only `\n` is replaced, so signal sends the line breaks as carriage returns (`\r`) when the notification server reports itself as `gnome-shell`. Result: every line and every empty line is shown as intended, and the notification is shown fully without expanding. GNOME offers the expand arrow only when a line is too long and gets cut with `...`. Other servers (KDE, dunst, ...) keep `\n` and get the body unchanged.
+
+Tested alternatives that do not work on GNOME 46: `<br>` / `<br/>` (only `<b>`, `<i>`, `<u>` markup is allowed, other tags are shown as text); Unicode U+2028 / U+2029 break lines but show a box glyph in the collapsed view.
 
 ## Kitty Tab Indicator
 
@@ -197,7 +214,8 @@ The indicator also works inside tmux sessions running in kitty. The plugin detec
 - Check sound volume isn't set to 0
 
 ### Notifications stacking
-- The plugin uses gdbus for notification replacement
+- The plugin uses gdbus for notification replacement: one slot per session and hook type (`/tmp/claude-mb-notify-id-session-<session_id>-<hook>`, falls back to the directory name without a session id). Tool waiting, general notifications and Done keep separate slots on purpose
+- **(v1.5.0+)** The read-close-send-store sequence is serialized per slot with `flock`. Before, hooks firing at the same moment (e.g. parallel tool calls) all read the same old ID and each left its own notification behind
 - If falling back to notify-send, stacking may occur
 
 ### WSL: No notifications appearing
