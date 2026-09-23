@@ -10,10 +10,11 @@ Works great with `claude --dangerously-skip-permissions` for autonomous workflow
 
 - **Live Status** - See what Claude is working on without switching to the terminal
 - **Desktop Notifications** - Non-stacking notifications that replace each other
+- **Location Context** - Every notification shows the cwd, the git repo the session works in, and the tmux session / kitty tab (see [Notification Format](#notification-format))
 - **Sound Alerts** - Configurable volume, separate for completion and attention sounds
 - **AI Summaries** - Optional Haiku-powered summaries of completed work (disabled by default)
 - **Kitty Tab Indicator** - Visual tab title prefix during active Claude sessions (kitty terminal only)
-- **Smart Filtering** - No spam from subagents, debounced notifications
+- **Smart Filtering** - No spam from subagents, debounced notifications, no "Tool waiting" hints in bypass permissions mode
 - **Cross-Platform** - Works on Linux and WSL2 (Windows 10/11)
 
 ## Requirements
@@ -61,6 +62,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_NOTIFY_HAIKU` | `false` | Enable AI summaries on task completion |
 | `CLAUDE_MB_NOTIFY_SOUND_COMPLETE` | `0.4` | Completion sound volume (0-1, 0 = off) |
 | `CLAUDE_MB_NOTIFY_SOUND_ATTENTION` | `0.25` | Attention sound volume (0-1, 0 = off) |
+| `CLAUDE_MB_NOTIFY_SUBAGENT_TOOLS` | `true` | "Tool waiting" hints for subagent tool calls (true/false, `false` silences them) |
 | `CLAUDE_MB_KITTY_TAB` | `true` | Kitty tab title indicator (true/false) |
 
 ### Sound Volume
@@ -90,11 +92,55 @@ When enabled (`CLAUDE_MB_NOTIFY_HAIKU=true`), the plugin uses Haiku to generate 
 - Triggered when Bash commands need approval
 - Shows the command being executed
 - Plays `message.oga` sound
+- **Skipped in bypass permissions mode (v1.3.0+):** `PreToolUse` fires before Claude Code decides whether to ask at all, so it is only a hint. With `permission_mode` `bypassPermissions` (e.g. `--dangerously-skip-permissions`) no tool ever waits, so no "Tool waiting" notification is sent. Real permission prompts still arrive via the Notification hook (`permission_prompt`).
+- **Subagent tool calls (v1.3.0+):** notified by default (`CLAUDE_MB_NOTIFY_SUBAGENT_TOOLS=true`); set it to `false` to silence "Tool waiting" hints for tool calls made by subagents
 
 ### Input Required (Notification)
 - Triggered for permission prompts, idle prompts, etc.
 - Shows what type of input is needed
 - Plays `message.oga` sound
+
+## Notification Format
+
+**(v1.4.0+)** Every notification (Stop, PreToolUse, Notification) shows where the session works:
+
+```
+Tool waiting | cwd: .../marcel/workstation
+
+git: Marcel-Bich/marcel-bich-claude-marketplace
+Bash: ls -la
+
+tmux: workspace | kitty: workspace
+```
+
+### Title
+
+`<event> | cwd: .../<parent>/<dir>` - the last two segments of the hook's cwd. Short paths with nothing to shorten are shown as is (`/`, `/tmp`, `/home/marcel`).
+
+### First body line: git repo
+
+`git: <parent>/<repo>` - the last two path segments of the repo toplevel (same format as the git line of the [Limit](./Claude-Code-Limit-Plugin) statusline, path only, no branch). The repo is resolved in this order, the first hit wins:
+
+1. **Work-repo state (limit plugin):** the per-session file `/tmp/claude-mb-workrepo_<session_id>`, i.e. the repo the main agent last worked in - follows the agent even from a non-git hub directory
+2. **Git discovery from the cwd:** `git rev-parse --show-toplevel`
+3. **Credo session pin (credo plugin):** `credo-config.sh resolve-project` for the session; accepted only if the pinned target is a git repo
+
+Limit and credo are optional (soft dependencies). If no repo resolves, the line is omitted entirely.
+
+### Last body line: tmux session and kitty tab
+
+`tmux: <session> | kitty: <tab title>`, set off by an empty line, containing only the parts that exist (`tmux: workspace`, `kitty: workspace`, or both). Outside tmux and kitty the line is omitted.
+
+- **tmux:** the session name of the pane Claude Code runs in (`tmux display-message -t "$TMUX_PANE"`), not the most recently used client
+- **kitty:** the tab title without the indicator prefixes (`[ai...]`, `[ask]`, `[fin]`). Source order:
+  1. The clean title saved by the [Kitty Tab Indicator](#kitty-tab-indicator) (only when the indicator is enabled)
+  2. Fallback (indicator disabled or no saved title yet): the real title of the tab containing this window, read via `kitty @ ls` (needs the kitty socket, see [Requirements](#requirements-1)); indicator prefixes are stripped
+
+Each lookup has a short timeout; any failure silently drops that part.
+
+### WSL2
+
+The Windows toast shows the body as a single wrapping text field, so on WSL2 the body lines are joined with ` | ` instead of line breaks (e.g. `git: Marcel-Bich/repo | Bash: ls -la | tmux: workspace`).
 
 ## Kitty Tab Indicator
 
@@ -107,7 +153,7 @@ When running Claude Code inside the [kitty terminal](https://sw.kovidgoyal.net/k
 - **Session end:** The prefix changes to `[fin]` (e.g. `[fin] my-project`)
 - **Tab focused for 3 seconds:** The original title is restored automatically
 
-The kitty tab title is also used in desktop notifications for context, so you can see which project a notification belongs to.
+The clean kitty tab title (without prefix) is also shown in the last line of the notification body, so you can see which tab a notification belongs to (see [Notification Format](#notification-format)).
 
 This makes it easy to spot which tab Claude is working in and whether the session is still running or finished.
 
@@ -136,7 +182,7 @@ Without these settings, kitty does not expose the socket needed to read and set 
 
 ### tmux support
 
-The indicator also works inside tmux sessions running in kitty. The plugin detects the tmux client and resolves the correct kitty window PID through the process tree.
+The indicator also works inside tmux sessions running in kitty. The plugin detects the tmux client of the current pane (`-t "$TMUX_PANE"`, so the right client is used even with many attached clients) and resolves the correct kitty window PID through the process tree. Kitty is recognized by its process name or by its executable, so kitty started via the `x-terminal-emulator` alternative (process name `x-terminal-emul`) is detected as well.
 
 ## Troubleshooting
 
