@@ -179,7 +179,7 @@ Read-only helpers let any renderer (a terminal, a status line, a Claude Code mod
 
 - `scripts/credo-item-counts.sh [--json]` - the item count per status folder of the resolved project (keys `clarify go blocked done verified archived hold future`; exit 4 when no credo project resolves).
 - `scripts/credo-item-list.sh [--json] [--per N]` - per status folder the total plus the newest N items (default 15) as id and title (frontmatter `title:`, else the slug); same resolution and exit codes.
-- `scripts/credo-session-status.sh [--json] [session_id]` - one session's mode, role and autonomy state (running, next scheduled wake) from the per-session state files; the session id comes from the argument, `CREDO_SESSION_ID` or `CLAUDE_CODE_SESSION_ID` (exit 2 when none resolves).
+- `scripts/credo-session-status.sh [--json] [session_id]` - one session's mode, role and autonomy state (running, paused, next scheduled wake) from the per-session state files; the session id comes from the argument, `CREDO_SESSION_ID` or `CLAUDE_CODE_SESSION_ID` (exit 2 when none resolves).
 
 The project is `CREDO_DIR` when set, otherwise `credo-config.sh resolve-project` (session pin, hub-aware).
 
@@ -248,7 +248,7 @@ The `credo-peer-bridge.sh` hook (wired into `SessionStart`, `UserPromptSubmit`, 
 In Claude Code builds with mods support, credo ships `hooks/band.tsx` (listed under `modules` in `hooks/hooks.json`, state contract in `types/index.d.ts`). It draws a band above the prompt. It is optional and only a renderer: it runs the read-only core scripts above with this session's id and reads `templates/shorthands.json`. Everything else in credo works exactly the same without it and in other harnesses.
 
 - **Counts line** - `◆ credo` and the item count per status (`cf go bk`, `dd vf`, `pk ar`), colored per group (open yellow, blocked red when non-zero, finished green, parked gray), zero counts dimmed. A change flashes for 6 s (fuchsia for moves, white for new items) and raises a toast. Hidden when no credo project resolves.
-- **Session line** - this session's mode/role, the open test/question letters (🧪 / ❓) from the last answer, and the controls:
+- **Session line** - this session's mode/role (`autonomous paused/task` when a user message paused the autonomous run; pausing and re-arming flash the tag like an item move), the open test/question letters (🧪 / ❓) from the last answer, and the controls:
 
 | Key | Button | Action |
 |-----|--------|--------|
