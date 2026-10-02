@@ -577,6 +577,45 @@ scripts/permissions-summary.sh --json
 
 Exit codes: 0 summary printed, 4 no `DOGMA-PERMISSIONS.md` found (prints nothing), 1 bad argument.
 
+### Test Commands
+
+The Testing and Final Verification checkboxes say WHEN tests run. An optional `### Test Commands` subsection (inside `<permissions>`, under `## Workflow Permissions`, after `### Final Verification`) says WHICH command runs at which stage. It is language-agnostic and fully optional: a repo without it, or a stage without a line, behaves exactly as before (Claude decides).
+
+```markdown
+### Test Commands
+
+Per-stage commands, all optional (missing line = Claude decides as before).
+Optional branch filter in brackets: the stage only applies when its branch is listed
+(commit: the branch committed on; push: the push target; build/all: the branch the work
+is integrated into - local merge, push, or PR/MR into it). No filter = every branch.
+- commit: `npm run lint`
+- push [main, develop, stage]: `npx vitest related --run`
+- relevant: `npx vitest related --run`
+- build: `npm run build`
+- all [main, stage]: `npm test`
+```
+
+| Stage | Meaning |
+|-------|---------|
+| `commit` | Fast static checks before every commit |
+| `push` | Before `git push` |
+| `relevant` | Tests for the changed code when a builder/audit agent reports an item done (item-scoped, no branch filter; a given filter is ignored with a warning) |
+| `build` | Build check |
+| `all` | Full suite at integration into a filtered branch and in Final Verification |
+
+The command is the first backtick span on the line. Only lines under the `### Test Commands` heading count (until the next `##`/`###` heading or `</permissions>`). `/dogma:permissions` asks for each stage, suggesting commands detected from the repo's own files (package.json scripts, pytest/pyproject, .csproj/.sln, pubspec.yaml, go.mod, Makefile, git hooks, CI config) and branch filters from `git branch -a`; every stage may stay empty.
+
+dogma never runs these commands automatically. Claude (and other tools such as credo) read them and run them at the stage:
+
+```bash
+scripts/test-commands.sh                 # file=..., commit=npm run lint, all=npm test, all_branches=main,stage, ...
+scripts/test-commands.sh --json          # {"file": "...", "stages": {"commit": {"command": "npm run lint", "branches": null}, ...}}
+scripts/test-commands.sh get all main    # npm test
+scripts/test-commands.sh get all feature/x; echo $?   # 4 (filter does not match)
+```
+
+`get <stage> [branch] [--dir dir]` prints the command when the stage is defined and applies (no filter, the branch is in the filter, or no branch given). Exit codes: 0 ok, 4 no `DOGMA-PERMISSIONS.md` / no section / stage not applicable (prints nothing), 1 bad argument or unknown stage. `permissions-summary.sh` is unaffected (the section has no checkboxes).
+
 ### File Protection
 
 Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
