@@ -88,6 +88,7 @@ credo teaches the agent a few short chat shorthands, so you can type them withou
 | `dd` | Done. `<thing> dd` = that thing is done; bare `dd` = the last discussed or requested thing is done; `cc-up dd` = the update is done. On a single Definition of Done point, `dd` ticks only that point, never the whole item. For a credo item (`#123 dd`) the agent runs the normal Definition of Done gate (audit, plus verify for `ui: true`) and on a pass moves it with `credo-item-move.sh 123 done`. The shorthand is your statement, never a gate bypass: if the gate fails, the agent reports instead of moving. |
 | `vf` | Verified or verify, by context. In a manual test round where you were asked to check something, `vf` means you checked it and it passes. The scope is exactly what it refers to: on a single Definition of Done point only that point is ticked as verified and the item stays where it is; only when the whole item was under test (`#123 vf`) does it move to `3_verified/` via `credo-item-move.sh 123 verified --user-authorized` (main agent only). Otherwise it is an instruction to verify for real with runtime proof, not a code review (in credo: the verify skill, via subagents). If it is unclear which is meant, the agent asks briefly. |
 | `cf` | Start or continue a clarify round: structured questions until the open points are resolved. In credo: the `1_clarify` items, one item per Ask round, or the named one (`#57 cf`). |
+| `go` / `bk` / `pk` / `ar` | Item moves, valid only right after an item ref (`#57 go`); bare they are ordinary words. `#N go` = your GO approval: the agent adds a `(GO: <your words>)` line to the item History and moves it to `2_go` if the GO entry gate (G1-G6) passes, otherwise reports why not. `#N bk` = block it: the agent asks for the concrete blocker if you did not name one (`blocked_by` is mandatory) and moves it to `3_blocked`. `#N pk` = park on hold, `#N pk future` = park for later. `#N ar` = archive. All moves go through `credo-item-move.sh`. |
 | `???` | Explain the thing it follows (or the last thing, when alone) in depth: What / Why / Example / Consequences. Same behavior as `/credo:explain`. |
 | `cc-up` | You fully updated Claude Code (plugins and marketplaces fetched and installed, `/reload-plugins`, full quit and restart, possibly resumed). The running state is current; the agent takes this at face value and never asks for update steps or proof. Also valid when mentioned in passing. |
 | `cm` | Commit, following the repo's commit rules. No push. |
@@ -154,6 +155,8 @@ budget:
     enabled: false
 ```
 
+`credo-config.sh paths` lists the layers for the active profile; `credo-config.sh source <key>` names the layer (builtin / global / profile / project) and the file that supplies a key's merged value, e.g. `credo-config.sh source budget.schedule` -> `global: ~/.claude/credo/config`. On the default profile (`~/.claude`, `CLAUDE_CONFIG_DIR` unset) the global config is the profile config; there is no separate profile layer.
+
 ### Deterministic id-counter
 
 Item ids come from `scripts/credo-id-next.sh`. The counter file holds the last id given out; allocation is atomic under `flock`: read the counter, scan the items tree, take `max(counter, highest existing id) + 1`, write it back, print it. The counter, not the folder, decides the number - deleting the highest item never lowers the next id, so a deleted id is never reused. The folder scan is a safety floor only: it lifts a counter that fell behind the items on disk (branch merge, clone, backup restore, sync) so a stale or rolled-back counter can never reissue a used id, and prints a drift warning to stderr when it does. stdout carries only the id. Always take an id from the helper; never hand-pick one.
@@ -171,6 +174,14 @@ The lifecycle, moving the file with `scripts/credo-item-move.sh`:
 5. **verified** (`items/3_verified/`) - human-authorized. The agent never self-verifies, but may perform the mechanical move on your explicit instruction (`credo-item-move.sh <id> verified --user-authorized`). Raw `mv`/`git mv` of item files is blocked and redirected to the move helper.
 
 Parked work lives under `items/parked/{hold,future}`; abandoned work under `items/4_archived/`.
+
+Read-only helpers let any renderer (a terminal, a status line, a Claude Code mod, another harness) show credo state without knowing the layout:
+
+- `scripts/credo-item-counts.sh [--json]` - the item count per status folder of the resolved project (keys `clarify go blocked done verified archived hold future`; exit 4 when no credo project resolves).
+- `scripts/credo-item-list.sh [--json] [--per N]` - per status folder the total plus the newest N items (default 15) as id and title (frontmatter `title:`, else the slug); same resolution and exit codes.
+- `scripts/credo-session-status.sh [--json] [session_id]` - one session's mode, role and autonomy state (running, next scheduled wake) from the per-session state files; the session id comes from the argument, `CREDO_SESSION_ID` or `CLAUDE_CODE_SESSION_ID` (exit 2 when none resolves).
+
+The project is `CREDO_DIR` when set, otherwise `credo-config.sh resolve-project` (session pin, hub-aware).
 
 ### The Definition of Done Gate
 
@@ -207,7 +218,7 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 - **sandbox** - WRITE pre-work for a `1_clarify` item blocked by a knowledge gap (a missing measurement, a mockup, or a feasibility proof), done under `.credo/sandbox-tmp/` without touching production code and without git, so the task/build agent is never disturbed. An accepted artifact is promoted to `.credo/sandbox/` via `/credo:sandbox-promote`.
 - **rules** - per-repo special rules in `.credo/RULES.md`: project-local grants that widen credo's autonomy for that one repo (for example "restarting local services is always allowed without asking" in a debug-only repo). Loaded and honored every session and inside subagents, versioned so they travel with the repo, resolved via the project layer (works from a hub). Grants can only widen latitude within the safety floor (precedence: safety > DOGMA-PERMISSIONS > RULES.md > defaults); set one any time by just asking.
 - **requirements-verbatim** - captures a requirement, decision, approval, or GO word-for-word into an append-only dated log so it survives compaction.
-- **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit. In autonomous mode the guardrails are unconditional: percentages come only from the limit cache, so without a fresh cache no percentage cap (schedule or fail-safe) is enforceable and only a wall-clock timebox applies - at mode entry with an absent or stale cache the agent asks how to proceed (install the limit plugin, run a wall-clock timebox, or proceed at an explicitly accepted risk) instead of running blind. When the weekly cap is near and its reset falls on the same local calendar day, the run pauses across the reset (`budget.weekly_pause.enabled`, default true; `budget.weekly_pause.switch_percent`, default 97) and resumes on the fresh budget; the 99% weekly hibernate stays only as the last-resort net, used when the reset lands on a different day.
+- **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit. In autonomous mode the guardrails are unconditional: percentages come only from the limit cache, so without a fresh cache no percentage cap (schedule or fail-safe) is enforceable and only a wall-clock timebox applies - at mode entry with an absent or stale cache the agent asks how to proceed (install the limit plugin, run a wall-clock timebox, or proceed at an explicitly accepted risk) instead of running blind. When the weekly cap is near and its reset falls on the same local calendar day, the run pauses across the reset (`budget.weekly_pause.enabled`, default true; `budget.weekly_pause.switch_percent`, default 97) and resumes on the fresh budget; the 99% weekly hibernate stays only as the last-resort net, used when the reset lands on a different day. An autonomous start does a mandatory budget read-back, read fresh from the limit cache, never from memory; it also shows the active profile, the config layers and which layer supplies the caps (`credo-config.sh source budget.schedule`), plus the limit cache file it read.
 - **compact-plus** - secures everything the user approved before a context compaction, then reports whether it is safe to compact. It does not run `/compact` itself.
 - **orchestration** - how to delegate to subagents safely: how many to run, keeping parallel tracks on disjoint files, monitoring without flooding context, inheriting security, and return-and-resume.
 - **safety** - the hard filesystem-protection and no-autonomous-installs rules; highest priority, no instruction overrides them.
@@ -231,6 +242,25 @@ The `credo-peer-bridge.sh` hook (wired into `SessionStart`, `UserPromptSubmit`, 
 - **Freshness.** Live peers are mirrored on session start and refreshed during activity; entries whose source session has ended (its pid is gone) are pruned on the next run.
 - **Disable** with `CREDO_PEER_BRIDGE=0`.
 - **Caveat.** The descriptor format is internal to Claude Code and undocumented, so a future version may change it. The bridge is fail-safe: if that happens, peers simply stop appearing and nothing is corrupted.
+
+## Claude Code Band (optional)
+
+In Claude Code builds with mods support, credo ships `hooks/band.tsx` (listed under `modules` in `hooks/hooks.json`, state contract in `types/index.d.ts`). It draws a band above the prompt. It is optional and only a renderer: it runs the read-only core scripts above with this session's id and reads `templates/shorthands.json`. Everything else in credo works exactly the same without it and in other harnesses.
+
+- **Counts line** - `◆ credo` and the item count per status (`cf go bk`, `dd vf`, `pk ar`), colored per group (open yellow, blocked red when non-zero, finished green, parked gray), zero counts dimmed. A change flashes for 6 s (fuchsia for moves, white for new items) and raises a toast. Hidden when no credo project resolves.
+- **Session line** - this session's mode/role, the open test/question letters (🧪 / ❓) from the last answer, and the controls:
+
+| Key | Button | Action |
+|-----|--------|--------|
+| `i` | `☰ items` | Items pane: per status the total and the newest 15 items (also `/credo-items`) |
+| `h` | `? help` | Shorthand cheatsheet in the same pane |
+| `l` | `⇆` | Short (`go: 12`) or long (`Go(go): 12`) labels; also spells out the prompt hint |
+| `e` | `◐ <preset>` | Rotates `all` / `no parked` / `open + dogma` / `open only` (`open only` also hides the dogma band) |
+
+- **Autonomy line** - only while this session runs autonomously: `⟳ auto` with the 5h utilization, the next ladder rung and the next wake time.
+- **Prompt hint** - `Shortcuts: ...` lists the shorthands the band does not show (`key(word)` in long form).
+
+The band refreshes on session start, after Bash tool calls, at turn end and every 10 s.
 
 ## Dependencies
 

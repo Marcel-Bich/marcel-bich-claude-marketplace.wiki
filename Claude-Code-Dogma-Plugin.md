@@ -566,6 +566,17 @@ Creates or updates `DOGMA-PERMISSIONS.md` interactively:
 
 The command asks about each permission with explanations and creates the file with your choices. This is the recommended way to configure dogma permissions, as it keeps them separate from your CLAUDE.md files.
 
+### Permissions Summary
+
+`scripts/permissions-summary.sh [--json] [dir]` lists only the entries of the nearest `DOGMA-PERMISSIONS.md` that restrict Claude: `[?]` ask and `[ ]` / `[0]` deny (`[x]` auto entries are implicit and left out). The search starts in `dir` (default: the current directory) and walks upward. Each entry is labelled by its first `code` span (`git add`), else by its text without "May", "autonomously" and parentheses (for example `delete files`). Read-only; any renderer (a terminal, a status line, a Claude Code mod, another harness) can show the restrictions without parsing the file.
+
+```bash
+scripts/permissions-summary.sh --json
+# {"file": "/path/to/DOGMA-PERMISSIONS.md", "ask": ["delete files"], "deny": []}
+```
+
+Exit codes: 0 summary printed, 4 no `DOGMA-PERMISSIONS.md` found (prints nothing), 1 bad argument.
+
 ### File Protection
 
 Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
@@ -733,6 +744,16 @@ When bumping versions, update BOTH files:
 - `plugins/dogma/plugin.yaml`
 - `plugins/dogma/.claude-plugin/plugin.json`
 ```
+
+## Claude Code Band (optional)
+
+In Claude Code builds with mods support, dogma ships `hooks/band.tsx` (listed under `modules` in `hooks/hooks.json`, state contract in `types/index.d.ts`). It draws a band above the prompt. It is optional and only a renderer: it runs `permissions-summary.sh --json` in the session's directory and shows the result. The enforcement hooks work exactly the same without it and in other harnesses.
+
+- `◆ dogma` (red with deny entries, yellow with only ask entries, green when nothing restricts) and one block per kind - `deny` (red) and `ask` (yellow) in a fixed column, the entries packed beside it; `all auto` when nothing restricts. Hidden when no `DOGMA-PERMISSIONS.md` is found.
+- Changes flash for 6 s: an entry that switched kind in fuchsia, a newly restricted one in white, a removed one dimmed and struck through.
+- When a dogma hook blocks a tool call, a `⛔ blocked <tool>: <reason>` row shows for 15 s (blinking for the first 6 s), plus a toast. dogma's hook made the decision; the band only shows it.
+- With the credo band installed, the dogma band sits below credo's and hides at credo's `open only` preset. dogma does not depend on credo: without credo the band always shows.
+- Refresh: on session start, after every tool call, at turn end and every 10 s.
 
 ## Hydra Integration
 
