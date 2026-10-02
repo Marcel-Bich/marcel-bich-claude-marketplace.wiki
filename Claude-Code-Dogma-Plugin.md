@@ -822,7 +822,7 @@ scripts/notices-pending.sh [--json] [dir]   # pending notices (exit 4 = none)
 scripts/notices-pending.sh mark <id> [dir]  # mark one seen for that repo
 ```
 
-**Optional toast:** with the Claude Code band, a toast `dogma: N new setting(s) - Claude will ask you` shows at session start while notices are pending.
+**Optional toast:** with the Claude Code band, a toast `dogma: N new setting(s) - Claude will ask you` shows for 12 s at session start while notices are pending.
 
 Disable with `CLAUDE_MB_DOGMA_NOTICES=false`.
 
@@ -835,7 +835,7 @@ In Claude Code builds with mods support, dogma ships `hooks/band.tsx` (listed un
 - When a dogma hook blocks a tool call, a `⛔ blocked <tool>: <reason>` row shows for 15 s (blinking for the first 6 s), plus a toast. dogma's hook made the decision; the band only shows it.
 - With the credo band installed, the dogma band sits below credo's and hides at credo's `open only` preset. dogma does not depend on credo: without credo the band always shows.
 - Refresh: on session start, after every tool call, at turn end and every 10 s.
-- At session start a toast hints at pending [update notices](#update-notices).
+- At session start a toast hints at pending [update notices](#update-notices) (12 s).
 
 ## Hydra Integration
 
