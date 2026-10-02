@@ -565,9 +565,9 @@ A session is often started in a parent or workspace folder (with its own `DOGMA-
 
 1. **The target of the action**, when it is recognisable: a Bash command's `git -C <dir> ...`, a leading `cd <dir> && ...` or `cd <dir>; ...` (also inside `( ... )`), or the edited file's own path (Write/Edit).
 2. **The credo pinned project** (`/credo:project`, resolved like `credo-config.sh resolve-project`), when credo is installed. dogma does not need credo - without it this step is skipped. It is also skipped when the session folder lies inside that project anyway.
-3. **The folder the session was started in** - the behaviour before this existed.
+3. **Upward from the current folder** (normally the folder the session was started in) - the behaviour before this existed.
 
-From the chosen folder the nearest `DOGMA-PERMISSIONS.md` upward counts (for a linked git worktree also the main checkout's file). A target or pinned project without a file of its own gets the session folder's file.
+From the chosen folder the nearest `DOGMA-PERMISSIONS.md` upward counts (for a linked git worktree also the main checkout's file). A target, pinned project or current folder without a file of its own gets the session folder's file. The session folder is recorded at session start by the `session-dir-record.sh` SessionStart hook (per session id under `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/dogma/session-dirs/`, found again through `$CLAUDE_CODE_SESSION_ID`; records older than 30 days are pruned), so inheritance still works when a Bash command ran `cd <project> && ...` first; without a record, or when the recorded folder is gone, `$PWD` counts as before.
 
 **Inheritance** is a checkbox at the top of the `<permissions>` block, default on:
 
@@ -587,7 +587,7 @@ Details:
 - Inheritance goes per setting id: the applied file wins for every id it carries. A line without an id is matched by its old text within its own file, so an old file without ids still overrides the inherited setting it mentions.
 - Test Commands are inherited per stage (a stage the file defines wins, a missing stage comes from the session folder's file). The Worktree files list is inherited as a whole when the file has none; otherwise the default list applies.
 - `permissions-summary.sh` (and the dogma band) shows the effective, merged view; its JSON output carries an optional `"source": {"<label>": "<file>"}` key for inherited entries. The `## Inheritance` switch itself is never listed.
-- Env overrides for tests: `DOGMA_SESSION_DIR` (session folder, default `$PWD`), `DOGMA_CREDO_CONFIG` (path to credo's `credo-config.sh`, or `none` to skip the pinned project).
+- Env overrides for tests: `DOGMA_SESSION_DIR` (session folder and current folder; default the recorded session folder, else `$PWD`), `DOGMA_CREDO_CONFIG` (path to credo's `credo-config.sh`, or `none` to skip the pinned project).
 
 ### Stable Setting Ids
 
