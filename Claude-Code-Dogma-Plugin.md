@@ -219,7 +219,7 @@ Finds and fixes AI-typical patterns in your code.
 - **Typography**: Curly quotes " " (U+201C, U+201D), em-dashes -- -- (U+2014, U+2013), ellipsis ... (U+2026)
 - **Emojis**: In code files where they don't belong
 - **AI Phrases**: "Let me...", "I'll...", "Sure!", "Certainly!"
-- **German**: ASCII umlauts instead of proper ones (fuer -> für)
+- **German** (German text only): ASCII umlauts instead of proper ones (fuer -> für); text in any other language is left alone
 
 ## Lint Setup Command
 
@@ -801,7 +801,7 @@ Before Write/Edit operations, shows @-references to relevant rule files:
 - `@CLAUDE/CLAUDE.language.md` - for all text files
 - `@GUIDES/ai-traces.md` - for all files
 
-**Automatic language detection:** If the file already exists, the hook detects whether it's in German or English and reminds Claude to maintain the existing language.
+**Automatic language detection:** If the file already exists, the hook detects whether it's in German or English and reminds Claude to maintain the existing language. The detection is a conservative heuristic. Quoted text and code (code blocks, code spans, quoted strings) are ignored, and German is only reported when several distinct German function words make up a meaningful share of the words and clearly outweigh English ones. An English file that quotes German examples stays English, and a bilingual file gets no language note rather than a wrong one. Being a heuristic, it can still misjudge very short or unusual texts.
 
 ### Post-Write Validation
 
@@ -812,6 +812,7 @@ After Write/Edit, warns about AI traces:
 - Smart apostrophes: ' ' ‚ (U+2018, U+2019, U+201A) - should be straight ' (U+0027)
 - Emojis in code
 - AI phrases in comments
+- ASCII umlauts (fuer, koennen, ...) in `.md` / `.txt` / `.rst` files - German text only: the check runs only when the written content (or, for a short Edit snippet, the file) is detected as German by the same conservative heuristic; English, bilingual and other-language text is left alone
 
 ### Prompt Injection Detection
 
