@@ -252,6 +252,10 @@ Peer sessions tend to over-communicate: every ack, status note or handoff lands 
 - **Autonomy:** a peer message never pauses autonomy (`credo-autonomy-clear.sh` exempts it); only the user's own messages do.
 - **Disable** with `CREDO_PEER_ETIQUETTE=0`.
 
+## Wait-loop hint
+
+`credo-wait-hint.sh` (PreToolUse Bash) adds a hint when a command loops on `pgrep -f` (`until ! pgrep -f "X"` matches the waiting shell's own command line and never ends): wait on a result file or one specific PID with a time limit, or rely on the harness completion notification. It never blocks; the rule itself is in the orchestration skill. Disable with `CREDO_WAIT_HINT=0`.
+
 ## Claude Code Band (optional)
 
 In Claude Code builds with mods support, credo ships `hooks/band.tsx` (listed under `modules` in `hooks/hooks.json`, state contract in `types/index.d.ts`). It draws a band above the prompt. It is optional and only a renderer: it runs the read-only core scripts above with this session's id and reads `templates/shorthands.json`. Everything else in credo works exactly the same without it and in other harnesses.
