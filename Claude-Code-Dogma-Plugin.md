@@ -544,7 +544,7 @@ The first three are enforced by the Git Permissions hook. The last one is enforc
 - `[ ]` = deny (blocked, manual only)
 
 **File search:**
-- Searches upward from current directory for `DOGMA-PERMISSIONS.md`
+- Picks the file by the target of the command first (`git -C <dir> ...`, a leading `cd <dir> && ...`), then the credo pinned project, then upward from the session folder - see Which DOGMA-PERMISSIONS.md applies (and inheritance)
 - Use `/dogma:permissions` to create the file interactively
 
 **Default behavior:**
@@ -559,6 +559,36 @@ Also catches git commands in chained expressions:
 
 **Note:** If specific permission not listed, that operation is allowed.
 
+### Which DOGMA-PERMISSIONS.md applies (and inheritance)
+
+A session is often started in a parent or workspace folder (with its own `DOGMA-PERMISSIONS.md`) while the actual work happens in another repo. dogma (and credo's `credo-dogma-mode.sh`) therefore choose the file in this order:
+
+1. **The target of the action**, when it is recognisable: a Bash command's `git -C <dir> ...`, a leading `cd <dir> && ...` or `cd <dir>; ...` (also inside `( ... )`), or the edited file's own path (Write/Edit).
+2. **The credo pinned project** (`/credo:project`, resolved like `credo-config.sh resolve-project`), when credo is installed. dogma does not need credo - without it this step is skipped. It is also skipped when the session folder lies inside that project anyway.
+3. **The folder the session was started in** - the behaviour before this existed.
+
+From the chosen folder the nearest `DOGMA-PERMISSIONS.md` upward counts (for a linked git worktree also the main checkout's file). A target or pinned project without a file of its own gets the session folder's file.
+
+**Inheritance** is a checkbox at the top of the `<permissions>` block, default on:
+
+```markdown
+<permissions>
+## Inheritance
+- [x] (§r3nx) inherit permissions
+...
+```
+
+When Claude works in this project from another folder (a parent or workspace folder with its own `DOGMA-PERMISSIONS.md`), every setting this file does not define is taken from that folder's file. Settings defined here always win. With `[ ]` only this file counts. A file without the checkbox behaves like `[x]`.
+
+**Example:** the session starts in `~/workspace` (which has its own `DOGMA-PERMISSIONS.md`), and Claude runs `git -C ~/workspace-projects/app commit -m ...`. Then app's file applies. If app's file allows `git push` but says nothing about `git commit`, the commit setting comes from `~/workspace`'s file (for example `[?]` = ask), and the hook message names that file. With `- [ ] (§r3nx) inherit permissions` in app's file only app's file counts, and the missing commit setting falls back to dogma's default (allowed).
+
+Details:
+
+- Inheritance goes per setting id: the applied file wins for every id it carries. A line without an id is matched by its old text within its own file, so an old file without ids still overrides the inherited setting it mentions.
+- Test Commands are inherited per stage (a stage the file defines wins, a missing stage comes from the session folder's file). The Worktree files list is inherited as a whole when the file has none; otherwise the default list applies.
+- `permissions-summary.sh` (and the dogma band) shows the effective, merged view; its JSON output carries an optional `"source": {"<label>": "<file>"}` key for inherited entries. The `## Inheritance` switch itself is never listed.
+- Env overrides for tests: `DOGMA_SESSION_DIR` (session folder, default `$PWD`), `DOGMA_CREDO_CONFIG` (path to credo's `credo-config.sh`, or `none` to skip the pinned project).
+
 ### Stable Setting Ids
 
 Every setting in `DOGMA-PERMISSIONS.md` carries a fixed short id `(§xxxx)` (4 lowercase base36 characters) right after its checkbox, for example `- [ ] (§8eyz) run ALL tests only at release`. Parsed headings and list labels carry one too: `### Test Commands (§ly5v)` and `Worktree files (§47p9) (...)`. The id is the setting, the text is free:
@@ -571,6 +601,7 @@ Every setting in `DOGMA-PERMISSIONS.md` carries a fixed short id `(§xxxx)` (4 l
 
 | Id | Setting |
 |----|---------|
+| `§r3nx` | Inheritance: inherit permissions (missing checkbox = on) |
 | `§6gpt` / `§2w1t` / `§bww9` | git add / git commit / git push |
 | `§0lgy` | delete files |
 | `§pq4z` / `§zn2t` / `§r308` | Testing: before commit / before push / on tasklist completion |
