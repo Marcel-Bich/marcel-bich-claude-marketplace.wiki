@@ -603,7 +603,7 @@ is integrated into - local merge, push, or PR/MR into it). No filter = every bra
 | `build` | Build check |
 | `all` | Full suite at integration into a filtered branch and in Final Verification |
 
-The command is the first backtick span on the line. Only lines under the `### Test Commands` heading count (until the next `##`/`###` heading or `</permissions>`). `/dogma:permissions` asks for each stage, suggesting commands detected from the repo's own files (package.json scripts, pytest/pyproject, .csproj/.sln, pubspec.yaml, go.mod, Makefile, git hooks, CI config) and branch filters from `git branch -a`; every stage may stay empty.
+The command is the first backtick span on the line. Only lines under the `### Test Commands` heading count (until the next `##`/`###` heading or `</permissions>`). `/dogma:permissions` asks for each stage, suggesting commands detected from the repo's own files (package.json scripts, pytest/pyproject, .csproj/.sln, pubspec.yaml, go.mod, Makefile, git hooks, CI config) and branch filters from `git branch -a`; every stage may stay empty. The Final Verification checkbox `run ALL tests only at release` (default off) skips `all` on each merge and runs it once in the release commit, the normal commit that bundles several items with the version bump (never a tag or hosted release; those stay with the user).
 
 dogma never runs these commands automatically. Claude (and other tools such as credo) read them and run them at the stage:
 
