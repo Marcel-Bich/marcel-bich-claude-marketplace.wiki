@@ -113,10 +113,13 @@ To use only sync without hooks, disable all hooks via environment variables or u
 Fetches Claude instructions from a source and merges them interactively.
 
 ```bash
-/dogma:sync                                  # Sync from default source
+/dogma:sync                                  # Sync from your configured source (CLAUDE_MB_DOGMA_SOURCE)
 /dogma:sync https://github.com/user/repo     # Sync from GitHub repo
+/dogma:sync git@github-work:owner/repo.git   # Sync via ssh (SSH host aliases work)
 /dogma:sync ./my-standards                   # Sync from local path
 ```
+
+**Which source:** an argument wins, then `CLAUDE_MB_DOGMA_SOURCE`, then the built-in default. When `CLAUDE_MB_DOGMA_SOURCE` is unset, `/dogma:sync` asks once (Ask tool) for the source and where to store it: global (default, `env` in `${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json`), this project only (`.claude/settings.local.json`) or not at all. Only the `env` key is changed, all other settings are preserved, and an invalid settings file is never overwritten. The same variable is what [source broadcasts](#source-broadcasts) read.
 
 ### What Gets Synced
 
@@ -851,9 +854,56 @@ scripts/notices-pending.sh [--json] [dir]   # pending notices (exit 4 = none)
 scripts/notices-pending.sh mark <id> [dir]  # mark one seen for that repo
 ```
 
-**Optional toast:** with the Claude Code band, a toast `dogma: N new setting(s) - Claude will ask you` shows for 12 s at session start while notices are pending.
+**Optional toast:** with the Claude Code band, a toast `dogma: N update notice(s) - Claude will ask you` shows for 12 s at session start while notices are pending (plugin notices and source broadcasts together).
 
-Disable with `CLAUDE_MB_DOGMA_NOTICES=false`.
+Disable with `CLAUDE_MB_DOGMA_NOTICES=false` (also disables source broadcasts).
+
+### Source broadcasts
+
+The owner of a dogma source (the template repo `/dogma:sync` pulls from: `CLAUDE/`, `GUIDES/`, `DOGMA-PERMISSIONS.md`, ...) can tell every repo that syncs from it something important ONCE, for example "the permissions now carry stable setting ids, run `/dogma:sync`". Nobody has to remember to look. Only hand-written entries in `NOTICES.md` at the source root are announced - there are no generic "files changed" notices.
+
+**NOTICES.md format (for source owners):**
+
+```markdown
+# Notices
+
+Optional free text before the first entry (ignored).
+
+## 2026-10-02 (§n001) Stable setting ids
+Action: /dogma:sync
+Every setting in DOGMA-PERMISSIONS.md now carries a fixed id (§xxxx).
+Run a sync once so this repo gets them.
+
+## 2026-10-20 (§n002) New review guide
+GUIDES/review.md explains the new review flow. Nothing to run.
+```
+
+- One entry per `## ` heading. The heading needs a date `YYYY-MM-DD` and an id `(§...)` (letters, digits, `.`, `_`, `-`, up to 64 chars); their order in the heading is free, the remaining words are the title.
+- Parsing is id-first: a heading without an id or without a valid date is ignored, and so is everything before the first entry. When an id appears twice, the first entry wins. Never reuse or renumber an id - a repo that marked `n001` seen never sees an entry with that id again.
+- `Action:` (optional, first one counts) names the command Claude offers to run, usually `/dogma:sync`. Without it the notice is information only (Claude offers "Got it" / "Later").
+- All other lines are the text; they are joined into one paragraph, so keep it to a few sentences.
+- Newest entries anywhere in the file are fine; old entries can stay - entries older than 90 days are skipped anyway.
+- `NOTICES.md` is never synced into projects by `/dogma:sync`.
+
+**Delivery** is identical to the plugin's update notices: the SessionStart hook tells Claude, Claude asks at the first natural pause with **Run `<action>`** / **Later** / **Never** (plain text without an Ask tool, never in autonomous mode), and the band toast (12 s) counts both kinds. Source notice ids carry the prefix `src:` (`src:n001`) so they never collide with plugin notice ids; `notices-pending.sh mark src:n001 [dir]` marks one seen. In `notices-pending.sh` output they have `kind=source` (plugin notices `kind=plugin`).
+
+**Which repos:** only repos that use dogma - a `DOGMA-PERMISSIONS.md` or a `CLAUDE/` dir at the git toplevel - and never the source repo itself (when the source is a local path). Every entry the repo has not marked seen is shown, except entries older than `CLAUDE_MB_DOGMA_NOTICES_MAX_AGE_DAYS` (default 90, `0` = no limit), so a freshly set up repo is not flooded with history. A completed `/dogma:sync` marks pending broadcasts whose action is `/dogma:sync` seen.
+
+**Source and cache:**
+
+- The source is `CLAUDE_MB_DOGMA_SOURCE`: an https or ssh URL (including SSH host aliases such as `git@github-work:owner/repo.git`), a `file://` URL, or an absolute local path. Unset means no broadcasts (the built-in default source is not polled).
+- A local path is read directly, no clone.
+- A URL is read through a shallow clone in `${CLAUDE_CONFIG_DIR:-~/.claude}/dogma/source-cache/<hash>/` (`<hash>` = first 16 hex chars of the sha256 of the source string; git hooks are off in that clone). It is refreshed with `git fetch` when the last check is older than 24 h - at most once a day per source, successful or not.
+- The refresh runs in the background, so a session start never waits for the network; a new entry appears from the session after the fetch. `CLAUDE_MB_DOGMA_SOURCE_FETCH=sync` waits instead (max 15 s), `off` never fetches.
+- A fetch can never block on credentials: 15 s timeout, `GIT_TERMINAL_PROMPT=0`, empty askpass, `credential.interactive=never`, ssh `BatchMode=yes`. Your normal git configuration (credential helpers, ssh config, host aliases) is used unchanged.
+- **Several git accounts (identity per folder):** folder-based rules (`includeIf "gitdir:..."`, per-account `url.<alias>.insteadOf`, `core.sshCommand` with an account key) would not match the cache dir. So the fetch reads exactly these keys from the effective config of the repo the session runs in - `url.*.insteadOf` and `core.sshCommand` (not `pushInsteadOf`, never `credential.*` or anything token-like) - and passes them to the cache git via `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n`; they are never printed or written into the cache clone. The cache, the daily throttle and the hint are per (source, identity), so a repo with a different identity gets its own daily attempt.
+- Unreachable source (network, auth, missing path): silent. At most once a day per source Claude gets a short hint that the source is not reachable with the current git access and suggests a URL git reaches without prompts (e.g. an SSH host alias) or a local path. The hint never echoes the user info of a scheme URL (`https://user@host/...`).
+
+```bash
+scripts/source-cache.sh notices          # parsed NOTICES.md entries (TSV: id, action, date, text)
+scripts/source-cache.sh refresh --force  # fetch now
+scripts/source-cache.sh state-dir        # cache/state dir for (source, identity of the current repo)
+```
 
 ## Claude Code Band (optional)
 
@@ -861,10 +911,10 @@ In Claude Code builds with mods support, dogma ships `hooks/band.tsx` (listed un
 
 - `◆ dogma` (red with deny entries, yellow with only ask entries, green when nothing restricts) and one block per kind - `deny` (red) and `ask` (yellow) in a fixed column, the entries packed beside it; `all auto` when nothing restricts. Hidden when no `DOGMA-PERMISSIONS.md` is found.
 - Changes flash for 6 s: an entry that switched kind in fuchsia, a newly restricted one in white, a removed one dimmed and struck through.
-- When a dogma hook blocks a tool call, a `⛔ blocked <tool>: <reason>` row shows for 15 s (blinking for the first 6 s), plus a toast. dogma's hook made the decision; the band only shows it.
+- When a dogma hook blocks a tool call, a `⛔ blocked <tool>: <reason>` row shows for 15 s (blinking for the first 6 s), plus a toast (6 s). dogma's hook made the decision; the band only shows it.
 - With the credo band installed, the dogma band sits below credo's and hides at credo's `open only` preset. dogma does not depend on credo: without credo the band always shows.
 - Refresh: on session start, after every tool call, at turn end and every 10 s.
-- At session start a toast hints at pending [update notices](#update-notices) (12 s).
+- At session start a toast hints at pending [update notices](#update-notices) and [source broadcasts](#source-broadcasts) (12 s).
 
 ## Hydra Integration
 
@@ -969,7 +1019,12 @@ export CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH=false
 export CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false
 export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
 export CLAUDE_MB_DOGMA_MODEL_POLICY=false
-export CLAUDE_MB_DOGMA_NOTICES=false          # No update notices at session start
+export CLAUDE_MB_DOGMA_NOTICES=false          # No update notices / source broadcasts at session start
+
+# Dogma source (see Sync Command and Source broadcasts)
+export CLAUDE_MB_DOGMA_SOURCE=git@github-work:owner/dogma-source.git  # or https URL, file:// URL, absolute path
+export CLAUDE_MB_DOGMA_NOTICES_MAX_AGE_DAYS=90       # Skip older source broadcasts (0 = no limit)
+export CLAUDE_MB_DOGMA_SOURCE_FETCH=background       # background (default) | sync | off
 
 # Model Policy behavior (these control HOW model enforcement works, not IF)
 export CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=false     # Only enforce for Anthropic plugins (default: true = all plugins)
