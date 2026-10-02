@@ -878,7 +878,7 @@ After a dogma update that adds something the user should act on, the user is tol
 
 Running unattended/autonomously (no human present), Claude does not ask and leaves the notice pending.
 
-**Seen state** is per repo and per profile: `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/dogma/notices-seen/<key>/<id>` (empty files), where `<key>` is the first 16 hex chars of the sha256 of the repo's absolute git toplevel. Outside a git repo nothing is shown.
+**Seen state** is per repo and per profile: `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/dogma/notices-seen/<key>/<id>` (empty files), where `<key>` is the first 16 hex chars of the sha256 of the absolute directory the notices are keyed to. Notices apply wherever an effective `DOGMA-PERMISSIONS.md` resolves (same resolution as the permission hooks: git toplevel of the session folder, else the credo pinned project, else the session folder itself - also outside git; own file, else the inherited session-folder file) and are keyed to that file's directory: the git toplevel for a repo with its own file (unchanged key), otherwise the file's directory, e.g. the session folder whose file a pinned project without its own file inherits, so the notice is shown once across both. The hook context and the `mark` command name that directory; run the action there.
 
 ```bash
 scripts/notices-pending.sh [--json] [dir]   # pending notices (exit 4 = none)
@@ -918,7 +918,7 @@ GUIDES/review.md explains the new review flow. Nothing to run.
 
 **Delivery** is identical to the plugin's update notices: the SessionStart hook tells Claude, Claude asks at the first natural pause with **Run `<action>`** / **Later** / **Never** (plain text without an Ask tool, never in autonomous mode), and the band toast (12 s) counts both kinds. Source notice ids carry the prefix `src:` (`src:n001`) so they never collide with plugin notice ids; `notices-pending.sh mark src:n001 [dir]` marks one seen. In `notices-pending.sh` output they have `kind=source` (plugin notices `kind=plugin`).
 
-**Which repos:** only repos that use dogma - a `DOGMA-PERMISSIONS.md` or a `CLAUDE/` dir at the git toplevel - and never the source repo itself (when the source is a local path). Every entry the repo has not marked seen is shown, except entries older than `CLAUDE_MB_DOGMA_NOTICES_MAX_AGE_DAYS` (default 90, `0` = no limit), so a freshly set up repo is not flooded with history. A completed `/dogma:sync` marks pending broadcasts whose action is `/dogma:sync` seen.
+**Which repos:** only contexts that use dogma - an effective `DOGMA-PERMISSIONS.md` (own or inherited, also in non-git folders, see Seen state above) or a `CLAUDE/` dir at the git toplevel - and never the source repo itself (when the source is a local path). Every entry the repo has not marked seen is shown, except entries older than `CLAUDE_MB_DOGMA_NOTICES_MAX_AGE_DAYS` (default 90, `0` = no limit), so a freshly set up repo is not flooded with history. A completed `/dogma:sync` marks pending broadcasts whose action is `/dogma:sync` seen.
 
 **Source and cache:**
 
