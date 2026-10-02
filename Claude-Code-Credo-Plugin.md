@@ -260,7 +260,7 @@ Peer sessions tend to over-communicate: every ack, status note or handoff lands 
 
 In Claude Code builds with mods support, credo ships `hooks/band.tsx` (listed under `modules` in `hooks/hooks.json`, state contract in `types/index.d.ts`). It draws a band above the prompt. It is optional and only a renderer: it runs the read-only core scripts above with this session's id and reads `templates/shorthands.json`. Everything else in credo works exactly the same without it and in other harnesses.
 
-- **Counts line** - `◆ credo` and the item count per status (`cf go bk`, `dd vf`, `pk ar`), colored per group (open yellow, blocked red when non-zero, finished green, parked gray), zero counts dimmed. A change flashes for 6 s (fuchsia for moves, white for new items) and raises a toast. Hidden when no credo project resolves.
+- **Counts line** - `◆ credo` and the item count per status (`cf go bk`, `dd vf`, `pk ar`), colored per group (open yellow, blocked red when non-zero, finished green, parked gray), zero counts dimmed. A change flashes for 6 s (fuchsia for moves, white for new items) and raises a toast. Without a credo project (no item system, also in a pinned project without items) the counts and the item controls (`i`, `l`, `e`) are left out, but the session line - mode/role, open test/question letters, `h` help - and the autonomy line still show whenever there is something to show; the prompt hint then lists only the general shorthands.
 - **Session line** - this session's mode/role (`autonomous paused/task` when a user message paused the autonomous run; pausing and re-arming flash the tag like an item move), the open test/question letters (🧪 / ❓) from the last answer, and the controls:
 
 | Key | Button | Action |
