@@ -784,6 +784,48 @@ When bumping versions, update BOTH files:
 - `plugins/dogma/.claude-plugin/plugin.json`
 ```
 
+## Update Notices
+
+After a dogma update that adds something the user should act on, the user is told ONCE per repo, so nobody has to remember to look. Nothing in the repo is ever changed by the notice mechanism itself.
+
+**Two relevance layers:**
+
+1. The plugin author only adds a notice entry for changes that need user action. Most version bumps add none.
+2. Each entry has an `applies` check script that decides whether it fits THIS repo. Repos where it does not apply never see it.
+
+**Adding a notice (plugin authors):** append an entry to `notices.json` in the plugin root and ship a small read-only check script:
+
+```json
+{
+  "id": "dogma-test-commands",
+  "since": "1.37.0",
+  "text": "One or two sentences on what is new and why it matters.",
+  "action": "/dogma:permissions",
+  "applies": "scripts/notice-applies-test-commands.sh"
+}
+```
+
+`applies` is a path relative to the plugin root; it runs with the repo directory as working directory and exits 0 when the notice applies (the example applies when a `DOGMA-PERMISSIONS.md` exists without a `### Test Commands` heading). `id` uses only letters, digits, `.`, `_`, `-`.
+
+**Flow:** the SessionStart hook `hooks/notices-inject.sh` runs `scripts/notices-pending.sh --json` and, when notices are pending, tells Claude about them (silent otherwise). Claude does not interrupt urgent work and asks at the first natural pause - via its Ask tool (AskUserQuestion), one question per notice, or in plain text when no Ask tool exists:
+
+- **Run** - Claude runs the action and, after it completed, marks the notice seen.
+- **Later** - nothing happens; the notice comes back next session.
+- **Never** - the notice is marked seen and does not come back for this repo.
+
+Running unattended/autonomously (no human present), Claude does not ask and leaves the notice pending.
+
+**Seen state** is per repo and per profile: `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/dogma/notices-seen/<key>/<id>` (empty files), where `<key>` is the first 16 hex chars of the sha256 of the repo's absolute git toplevel. Outside a git repo nothing is shown.
+
+```bash
+scripts/notices-pending.sh [--json] [dir]   # pending notices (exit 4 = none)
+scripts/notices-pending.sh mark <id> [dir]  # mark one seen for that repo
+```
+
+**Optional toast:** with the Claude Code band, a toast `dogma: N new setting(s) - Claude will ask you` shows at session start while notices are pending.
+
+Disable with `CLAUDE_MB_DOGMA_NOTICES=false`.
+
 ## Claude Code Band (optional)
 
 In Claude Code builds with mods support, dogma ships `hooks/band.tsx` (listed under `modules` in `hooks/hooks.json`, state contract in `types/index.d.ts`). It draws a band above the prompt. It is optional and only a renderer: it runs `permissions-summary.sh --json` in the session's directory and shows the result. The enforcement hooks work exactly the same without it and in other harnesses.
@@ -793,6 +835,7 @@ In Claude Code builds with mods support, dogma ships `hooks/band.tsx` (listed un
 - When a dogma hook blocks a tool call, a `⛔ blocked <tool>: <reason>` row shows for 15 s (blinking for the first 6 s), plus a toast. dogma's hook made the decision; the band only shows it.
 - With the credo band installed, the dogma band sits below credo's and hides at credo's `open only` preset. dogma does not depend on credo: without credo the band always shows.
 - Refresh: on session start, after every tool call, at turn end and every 10 s.
+- At session start a toast hints at pending [update notices](#update-notices).
 
 ## Hydra Integration
 
@@ -864,6 +907,7 @@ export CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH=false
 export CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false
 export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
 export CLAUDE_MB_DOGMA_MODEL_POLICY=false
+export CLAUDE_MB_DOGMA_NOTICES=false          # No update notices at session start
 
 # Model Policy behavior (these control HOW model enforcement works, not IF)
 export CLAUDE_MB_DOGMA_FORCE_PARENT_MODEL=false     # Only enforce for Anthropic plugins (default: true = all plugins)
