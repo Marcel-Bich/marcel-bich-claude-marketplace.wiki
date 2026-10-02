@@ -94,6 +94,7 @@ Creates a new worktree with a dedicated branch.
 - Creates branch `hydra/feature-name`
 - Creates directory `../{repo}-worktrees/feature-name/`
 - Branch starts from current HEAD
+- Runs `scripts/worktree-setup.sh` right after `git worktree add`, so the worktree gets the excluded files (see [Worktree setup](#worktree-setup-excluded-files))
 
 ### /hydra:list
 
@@ -145,6 +146,7 @@ Starts a Claude agent in an existing worktree.
 - Agent works in isolated directory
 - Agent commits its changes in the worktree
 - Can run in background
+- The agent is told the main checkout path: anything important missing in the worktree may be looked up there read-only (never written, committed or changed with git there); missing files are mentioned in the report so the worktree files list can be extended
 
 ### /hydra:parallel
 
@@ -154,7 +156,7 @@ Starts multiple agents simultaneously in different worktrees.
 /hydra:parallel feature-a:Task A | feature-b:Task B | feature-c:Task C
 ```
 
-- Creates missing worktrees automatically
+- Creates missing worktrees automatically (each followed by `worktree-setup.sh`)
 - All agents run in parallel
 - Returns agent IDs for tracking
 
@@ -180,9 +182,12 @@ Removes worktrees whose branches have been fully merged.
 /hydra:cleanup --dry-run  # Show what would be removed
 ```
 
-- Only removes fully merged branches
+- Only removes worktrees whose branch is fully merged into the main branch (the branch checked out in the main worktree) and that have no changes to tracked files; untracked scratch and the setup links go with them
+- Keeps the main worktree, the current one, locked, unmerged and dirty worktrees, and a never-committed worktree younger than 24h or holding untracked files (an agent may be starting in it)
 - Asks for confirmation
-- Keeps unmerged worktrees
+- Uses `git worktree remove --force` only for verified candidates (git unlinks symlinks, never follows them) and `git branch -d`
+
+With credo installed, the same cleanup runs automatically whenever an item is closed, controlled by `- [x] clean up merged worktrees automatically` in the `### Hydra` subsection of DOGMA-PERMISSIONS.md (`[x]` remove without asking, `[?]` or no checkbox ask, `[ ]` never). credo's `credo-worktree-cleanup.sh` implements the checks; every run covers all worktrees, so older ones are swept too.
 
 ### /hydra:watch
 
@@ -235,12 +240,27 @@ Each worktree has:
 - Its own HEAD (current commit)
 - Shared `.git` data with main repo (saves space)
 
+## Worktree setup (excluded files)
+
+A fresh worktree only contains versioned files. Excluded files such as CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md or the `.credo/` tree are missing, so an agent there would miss the project rules and items. `scripts/worktree-setup.sh <worktree-path> [main-checkout]` fixes that and runs automatically in `/hydra:create` and `/hydra:parallel`:
+
+- **The list** comes from dogma's `worktree-files.sh` when dogma is installed (newest installed version) - the "Worktree files" list in the `### Hydra` subsection of DOGMA-PERMISSIONS.md, e.g. `- link: CLAUDE.md`, `- copy: .env.local`. Without dogma, or when the list is missing or empty, the default applies: link CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md and everything unversioned under `.credo/`, each only if it exists in the main checkout.
+- **link** (default kind) creates a relative symlink to the main checkout; **copy** makes a separate copy for files that must differ per worktree.
+- A directory without tracked files is linked as a whole; a directory with tracked files inside is recursed into and each untracked entry is linked individually (tracked ones come with the checkout).
+- Versioned paths are skipped with a warning; an existing path in the worktree is never overwritten; nested repositories are skipped.
+- A linked directory that is ignored only by a `dir/` pattern gets an anchored `/dir` line in the shared `.git/info/exclude`, because a `dir/` pattern does not match a symlink (otherwise it would show as untracked in the worktree).
+- Output: `linked`, `copied`, `kept ... (exists)`, `skipped ... (versioned)` lines, then `source=dogma|default` and `main=<main checkout path>`.
+
+Symlinks also work on WSL with the repo on an NTFS drive (`/mnt/c`): WSL creates real NTFS symlinks that Windows can read.
+
+credo ships the same logic as `credo-worktree-setup.sh` for its native flow. With credo and `[x] use Hydra for 2+ independent tasks`, credo uses hydra's flow for parallel code tracks automatically.
+
 ## Best Practices
 
 1. **One feature per worktree** - Keep worktrees focused
 2. **Commit before merging** - Ensure agent commits its work
 3. **Check status regularly** - Use `/hydra:status` to monitor progress
-4. **Cleanup after merging** - Remove merged worktrees to keep things tidy
+4. **Cleanup after merging** - Remove merged worktrees to keep things tidy (automatic at item close with credo)
 5. **Use descriptive names** - `feature-login` is better than `wt1`
 
 ## Limitations

@@ -857,6 +857,39 @@ Dogma hooks are worktree-aware and work seamlessly with the [Hydra Plugin](./Cla
 - Security-critical checks (secrets, AI files) remain active everywhere
 - Dependency lockfile matching ensures reproducible builds
 
+### Worktree files and cleanup (DOGMA-PERMISSIONS.md)
+
+A fresh git worktree only contains versioned files. Excluded files that agents need - CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md, the `.credo/` tree - are missing there, so agents would miss rules and items. The `### Hydra` subsection of the `<permissions>` block configures this:
+
+```markdown
+### Hydra
+
+Parallel work (only if Hydra available, otherwise sequential):
+- [x] use Hydra for 2+ independent tasks
+
+Worktree cleanup at item close ([x] = remove without asking, [?] = ask each time, [ ] = never):
+- [x] clean up merged worktrees automatically
+
+Worktree files (excluded files only; versioned files come with git checkout):
+- link: CLAUDE.md
+- link: .credo/
+- copy: .env.local
+```
+
+- **Worktree files** - `link` (symlink to the main checkout) is the default kind; a line without a kind is a link. `copy` only where given, for files that must differ per worktree. Paths are relative to the repo root; absolute paths and `..` are rejected. When the list is missing or empty, the default applies: link CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md and `.credo/`.
+- **Applying the list** is done by hydra's `scripts/worktree-setup.sh` (and credo's identical `credo-worktree-setup.sh`) right after `git worktree add`: paths missing in the main checkout are skipped, versioned paths are skipped with a warning, a directory with tracked files inside is recursed into and only its untracked entries are linked, and an existing path is never overwritten.
+- **`clean up merged worktrees automatically`** - default `[x]` in the template (set-and-forget). credo removes worktrees whose branch is fully merged and that have no changes to tracked files whenever an item is closed. `[?]` asks each time, `[ ]` never. A file without this checkbox behaves as `[?]`, because older files predate the setting.
+- **`use Hydra for 2+ independent tasks`** - with credo installed, `[x]` (and hydra installed) makes credo use hydra's worktree flow for parallel code tracks automatically, `[?]` asks once per batch, `[ ]` uses plain `git worktree add`.
+
+dogma only reads the list:
+
+```bash
+scripts/worktree-files.sh            # link CLAUDE.md / link .credo/ / copy .env.local (one "<kind> <path>" per line)
+scripts/worktree-files.sh --json     # {"file": "...", "source": "configured", "entries": [{"kind": "link", "path": "CLAUDE.md"}, ...]}
+```
+
+`dir` (optional last argument) is where the upward search for DOGMA-PERMISSIONS.md starts. Exit codes: 0 list printed (configured or default), 1 bad argument. Invalid entries are skipped with a warning on stderr. `permissions-summary.sh` is unaffected: the lines live under `## Workflow Permissions`, where checkboxes are switches.
+
 ## Requirements
 
 - `jq` - JSON processor (install: `sudo apt install jq`)
