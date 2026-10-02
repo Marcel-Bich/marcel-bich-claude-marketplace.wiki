@@ -54,7 +54,7 @@ The **enforcement hooks** add a technical layer that blocks or warns about speci
 | `/dogma:cleanup` | Find and fix AI-typical patterns in code (reactive cleanup) |
 | `/dogma:lint` | Project-agnostic linting and formatting on staged files (non-interactive) |
 | `/dogma:lint:setup` | Interactive setup for linting/formatting tools |
-| `/dogma:versioning` | Check and sync version numbers across all config files |
+| `/dogma:versioning` | Check and sync version numbers across all config files; at a release it assembles a versioned `changelog.d/` into the CHANGELOG (no tag) |
 | `/dogma:permissions` | Create or update DOGMA-PERMISSIONS.md interactively |
 | `/dogma:force` | Interactively collect and apply all CLAUDE rules to the project |
 | `/dogma:sanitize-git` | Sanitize git history from Claude/AI traces and fix tracking issues |
@@ -526,10 +526,10 @@ Suggests spawning a review agent - whatever specialized reviewer your environmen
 Checks the permissions section in `DOGMA-PERMISSIONS.md`:
 ```markdown
 <permissions>
-- [x] May run `git add` autonomously
-- [x] May run `git commit` autonomously
-- [?] May run `git push` autonomously
-- [?] May delete files autonomously (rm, unlink, git clean)
+- [x] (§6gpt) May run `git add` autonomously
+- [x] (§2w1t) May run `git commit` autonomously
+- [?] (§bww9) May run `git push` autonomously
+- [?] (§0lgy) May delete files autonomously (rm, unlink, git clean)
 </permissions>
 ```
 
@@ -556,6 +556,33 @@ Also catches git commands in chained expressions:
 
 **Note:** If specific permission not listed, that operation is allowed.
 
+### Stable Setting Ids
+
+Every setting in `DOGMA-PERMISSIONS.md` carries a fixed short id `(§xxxx)` (4 lowercase base36 characters) right after its checkbox, for example `- [ ] (§8eyz) run ALL tests only at release`. Parsed headings and list labels carry one too: `### Test Commands (§ly5v)` and `Worktree files (§47p9) (...)`. The id is the setting, the text is free:
+
+- The same setting has the same id in every repo (fixed in the template, never random per repo).
+- dogma's hooks and scripts and credo match the id first, anywhere in the `<permissions>` block - the subsection does not matter.
+- Only when no line carries the id they fall back to the old heading + text match, so files without ids keep working unchanged.
+- So a line can be reworded, translated or merged by `/dogma:sync` without the reader silently treating the setting as missing. Keep the id when you edit a line; `/dogma:permissions` adds missing ids when it updates an existing file.
+- `permissions-summary.sh` (and the dogma band) never shows an id in its labels.
+
+| Id | Setting |
+|----|---------|
+| `§6gpt` / `§2w1t` / `§bww9` | git add / git commit / git push |
+| `§0lgy` | delete files |
+| `§pq4z` / `§zn2t` / `§r308` | Testing: before commit / before push / on tasklist completion |
+| `§em4i` / `§2t40` | Testing: relevant tests / silent-failure check |
+| `§d33m` / `§38bw` / `§hms3` | Review: after implementation / before commit / before push |
+| `§z66u` / `§6h8w` / `§n0wg` | Review: changed code / architecture / types |
+| `§33tc` / `§ab7k` | Fallback: spawn subagent for verification / skip |
+| `§xw1i` / `§36ch` / `§47p9` | Hydra: use Hydra for 2+ independent tasks / clean up merged worktrees automatically / Worktree files list |
+| `§o85w` / `§i397` | Subagent Delegation: Task tool / Skill tool counts as delegation |
+| `§on8g` / `§7i3k` | TDD: when tests exist / enforce even without tests |
+| `§0c7y` / `§aq02` / `§3dy3` / `§8eyz` | Final Verification: run relevant tests / check build / run ALL tests / run ALL tests only at release |
+| `§ly5v` | `### Test Commands` heading |
+
+The registry with the reading script per id is `plugins/dogma/docs/permission-ids.md`. Script API: `get_permission_mode` and `check_permission` in `scripts/lib-permissions.sh` accept a spec `"§xxxx|text pattern"` (or `"§xxxx"` alone) wherever they accept a pattern; credo reads checkboxes without dogma via `credo-dogma-mode.sh --id <id> <subsection> <pattern>`.
+
 ### Permissions Command
 
 Creates or updates `DOGMA-PERMISSIONS.md` interactively:
@@ -568,7 +595,7 @@ The command asks about each permission with explanations and creates the file wi
 
 ### Permissions Summary
 
-`scripts/permissions-summary.sh [--json] [dir]` lists only the entries of the nearest `DOGMA-PERMISSIONS.md` that restrict Claude: `[?]` ask and `[ ]` / `[0]` deny (`[x]` auto entries are implicit and left out). The search starts in `dir` (default: the current directory) and walks upward. Each entry is labelled by its first `code` span (`git add`), else by its text without "May", "autonomously" and parentheses (for example `delete files`). Read-only; any renderer (a terminal, a status line, a Claude Code mod, another harness) can show the restrictions without parsing the file.
+`scripts/permissions-summary.sh [--json] [dir]` lists only the entries of the nearest `DOGMA-PERMISSIONS.md` that restrict Claude: `[?]` ask and `[ ]` / `[0]` deny (`[x]` auto entries are implicit and left out). The search starts in `dir` (default: the current directory) and walks upward. Each entry is labelled by its first `code` span (`git add`), else by its text without "May", "autonomously" and parentheses (for example `delete files`); a `(§xxxx)` id is never part of a label. Read-only; any renderer (a terminal, a status line, a Claude Code mod, another harness) can show the restrictions without parsing the file.
 
 ```bash
 scripts/permissions-summary.sh --json
@@ -582,7 +609,7 @@ Exit codes: 0 summary printed, 4 no `DOGMA-PERMISSIONS.md` found (prints nothing
 The Testing and Final Verification checkboxes say WHEN tests run. An optional `### Test Commands` subsection (inside `<permissions>`, under `## Workflow Permissions`, after `### Final Verification`) says WHICH command runs at which stage. It is language-agnostic and fully optional: a repo without it, or a stage without a line, behaves exactly as before (Claude decides).
 
 ```markdown
-### Test Commands
+### Test Commands (§ly5v)
 
 Per-stage commands, all optional (missing line = Claude decides as before).
 Optional branch filter in brackets: the stage only applies when its branch is listed
@@ -603,7 +630,9 @@ is integrated into - local merge, push, or PR/MR into it). No filter = every bra
 | `build` | Build check |
 | `all` | Full suite at integration into a filtered branch and in Final Verification |
 
-The command is the first backtick span on the line. Only lines under the `### Test Commands` heading count (until the next `##`/`###` heading or `</permissions>`). `/dogma:permissions` asks for each stage, suggesting commands detected from the repo's own files (package.json scripts, pytest/pyproject, .csproj/.sln, pubspec.yaml, go.mod, Makefile, git hooks, CI config) and branch filters from `git branch -a`; every stage may stay empty. The Final Verification checkbox `run ALL tests only at release` (default off) skips `all` on each merge and runs it once in the release commit, the normal commit that bundles several items with the version bump (never a tag or hosted release; those stay with the user).
+The command is the first backtick span on the line. Only lines under the Test Commands heading count (until the next `##`/`###` heading or `</permissions>`). The heading is found by its id `(§ly5v)` first (any heading level, any wording); only when no heading carries the id, by the text `### Test Commands`. `/dogma:permissions` asks for each stage, suggesting commands detected from the repo's own files (package.json scripts, pytest/pyproject, .csproj/.sln, pubspec.yaml, go.mod, Makefile, git hooks, CI config) and branch filters from `git branch -a`; every stage may stay empty. The Final Verification checkbox `run ALL tests only at release` (default off) skips `all` on each merge and runs it once in the release commit, the normal commit that bundles several items with the version bump (never a tag or hosted release; those stay with the user).
+
+**Changelog fragments (`changelog.d/`):** when the repo has a versioned `changelog.d/` directory at its root, `/dogma:versioning` assembles the fragments at release - the bundling commit with the version bump, never a tag. It prepends a `## [X.Y.Z] - YYYY-MM-DD` section built from the fragments to the existing CHANGELOG (`CHANGELOG.md`, `CHANGELOG`, `CHANGES.md` or `HISTORY.md`), keeping the repo's existing heading and subsection format (for example Keep a Changelog `### Added` / `### Fixed`; a towncrier-style type in the fragment name such as `42.fixed.md` picks the subsection). When the format is unclear it asks first. The consumed fragments are removed in the same commit (README, `.gitkeep` and templates stay), respecting the delete setting `§0lgy`. A pure version-mismatch fix without a bump is not a release and leaves the fragments alone. Language-agnostic; without a versioned `changelog.d/` nothing changes.
 
 dogma never runs these commands automatically. Claude (and other tools such as credo) read them and run them at the stage:
 
@@ -865,18 +894,18 @@ A fresh git worktree only contains versioned files. Excluded files that agents n
 ### Hydra
 
 Parallel work (only if Hydra available, otherwise sequential):
-- [x] use Hydra for 2+ independent tasks
+- [x] (§xw1i) use Hydra for 2+ independent tasks
 
 Worktree cleanup at item close ([x] = remove without asking, [?] = ask each time, [ ] = never):
-- [x] clean up merged worktrees automatically
+- [x] (§36ch) clean up merged worktrees automatically
 
-Worktree files (excluded files only; versioned files come with git checkout):
+Worktree files (§47p9) (excluded files only; versioned files come with git checkout):
 - link: CLAUDE.md
 - link: .credo/
 - copy: .env.local
 ```
 
-- **Worktree files** - `link` (symlink to the main checkout) is the default kind; a line without a kind is a link. `copy` only where given, for files that must differ per worktree. Paths are relative to the repo root; absolute paths and `..` are rejected. When the list is missing or empty, the default applies: link CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md and `.credo/`.
+- **Worktree files** - found by its id `(§47p9)` first (anywhere in `<permissions>`, any wording), else by the text "Worktree files" inside `### Hydra`. `link` (symlink to the main checkout) is the default kind; a line without a kind is a link. `copy` only where given, for files that must differ per worktree. Paths are relative to the repo root; absolute paths and `..` are rejected. When the list is missing or empty, the default applies: link CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md and `.credo/`.
 - **Applying the list** is done by hydra's `scripts/worktree-setup.sh` (and credo's identical `credo-worktree-setup.sh`) right after `git worktree add`: paths missing in the main checkout are skipped, versioned paths are skipped with a warning, a directory with tracked files inside is recursed into and only its untracked entries are linked, and an existing path is never overwritten.
 - **`clean up merged worktrees automatically`** - default `[x]` in the template (set-and-forget). credo removes worktrees whose branch is fully merged and that have no changes to tracked files whenever an item is closed. `[?]` asks each time, `[ ]` never. A file without this checkbox behaves as `[?]`, because older files predate the setting.
 - **`use Hydra for 2+ independent tasks`** - with credo installed, `[x]` (and hydra installed) makes credo use hydra's worktree flow for parallel code tracks automatically, `[?]` asks once per batch, `[ ]` uses plain `git worktree add`.
