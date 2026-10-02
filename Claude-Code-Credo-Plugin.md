@@ -224,7 +224,7 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 - **requirements-verbatim** - captures a requirement, decision, approval, or GO word-for-word into an append-only dated log so it survives compaction.
 - **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit. In autonomous mode the guardrails are unconditional: percentages come only from the limit cache, so without a fresh cache no percentage cap (schedule or fail-safe) is enforceable and only a wall-clock timebox applies - at mode entry with an absent or stale cache the agent asks how to proceed (install the limit plugin, run a wall-clock timebox, or proceed at an explicitly accepted risk) instead of running blind. When the weekly cap is near and its reset falls on the same local calendar day, the run pauses across the reset (`budget.weekly_pause.enabled`, default true; `budget.weekly_pause.switch_percent`, default 97) and resumes on the fresh budget; the 99% weekly hibernate stays only as the last-resort net, used when the reset lands on a different day. An autonomous start does a mandatory budget read-back, read fresh from the limit cache, never from memory; it also shows the active profile, the config layers and which layer supplies the caps (`credo-config.sh source budget.schedule`), plus the limit cache file it read.
 - **compact-plus** - secures everything the user approved before a context compaction, then reports whether it is safe to compact. It does not run `/compact` itself.
-- **orchestration** - how to delegate to subagents safely: how many to run, keeping parallel tracks on disjoint files, monitoring without flooding context, inheriting security, and return-and-resume.
+- **orchestration** - how to delegate to subagents safely: how many to run, keeping parallel tracks on disjoint files (item `touches:` overlap check) and within machine resources (resource gate, `heavy:` items), monitoring without flooding context, inheriting security, and return-and-resume.
 - **safety** - the hard filesystem-protection and no-autonomous-installs rules; highest priority, no instruction overrides them.
 - **cross-cutting-checklist-generator** - detects a concern scattered across many places and auto-generates a project-local checklist so it is never partially updated again.
 - **skill-capture** - notices when the same multi-step workflow recurs about three times in a session and turns it into a reusable, discoverable skill. In-session and heuristic (no counter, no backend). Mode-gated: autonomous never builds a skill, it only appends a note to `.credo/skill-candidates.md`; active and passive propose the capture via Ask and build only on an explicit GO, then record it in `.credo/generated-skills.md`. Generated skills carry a `credo-` name prefix and an `origin: credo-repetition` marker, and land on a real discovery path (`<repo>/.claude/skills/` or `~/.claude/skills/`).
@@ -255,6 +255,22 @@ Peer sessions tend to over-communicate: every ack, status note or handoff lands 
 - **Sender** (PreToolUse `SendMessage`): reminds the agent to start the message with `[info]` or `[urgent]`, bundle points, never send pure acks, and end with "No reply needed" when no answer is needed.
 - **Autonomy:** a peer message never pauses autonomy (`credo-autonomy-clear.sh` exempts it); only the user's own messages do.
 - **Disable** with `CREDO_PEER_ETIQUETTE=0`.
+
+## Parallel work: touches and resource gate
+
+Parallel subagents are wanted; there is no fixed cap on code tracks. They are limited only by file overlap and machine resources.
+
+- **`touches:` (optional item field)** - a list of paths or globs the item will likely edit, set by the plan / clarify agent at the latest at GO. It is guidance, not a contract: right before spawning builders the main agent re-checks that the paths still fit and updates the item when files were renamed or moved. `scripts/credo-touches-check.sh [--json] <id> <id> ...` prints overlapping item pairs (glob-aware, conservative) and lists items without `touches:` as `unknown`; exit 0 no overlap, 3 overlap, 4 no project, 1 bad args. Overlapping items run sequentially. Items without `touches:` are classified by the main agent, parallel by default, sequential only in serious doubt or when nasty, hard-to-resolve conflicts are clearly foreseeable. Read-only work (research, clarify) stays freely parallel.
+- **Resource gate** - `scripts/credo-resource-check.sh --running N [--heavy] [--json]` prints `ok` (exit 0) or `wait:<reason>` (exit 5). Below `resources.gate_from_agents` running agents it answers `ok` without checking; from there on, and always with `--heavy`, it checks `MemAvailable` (`/proc/meminfo`) and the 1-minute load per CPU (`/proc/loadavg` / `nproc`). Unreadable values never block. On `wait` no new agent starts; the main agent re-checks when the next agent finishes (completion notification, no polling loop).
+- **`heavy: true` (optional item field)** - for model or benchmark tests and large downloads: never runs in parallel to another heavy item and starts only when the check with `--heavy` says `ok`, even below the gate.
+
+Config keys (builtin defaults):
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `resources.gate_from_agents` | `6` | check the machine only from this many running agents |
+| `resources.min_free_ram_gb` | `4` | wait when less RAM is available (GB) |
+| `resources.max_load_per_cpu` | `1.0` | wait when the 1-minute load per CPU is higher |
 
 ## Wait-loop hint
 
