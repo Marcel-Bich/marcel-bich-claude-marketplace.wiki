@@ -243,6 +243,15 @@ The `credo-peer-bridge.sh` hook (wired into `SessionStart`, `UserPromptSubmit`, 
 - **Disable** with `CREDO_PEER_BRIDGE=0`.
 - **Caveat.** The descriptor format is internal to Claude Code and undocumented, so a future version may change it. The bridge is fail-safe: if that happens, peers simply stop appearing and nothing is corrupted.
 
+## Peer message etiquette
+
+Peer sessions tend to over-communicate: every ack, status note or handoff lands as a new turn, and the receiver often reacts right away (a reply, an immediate commit and push). `credo-peer-message.sh` only informs, it never blocks:
+
+- **Receiver** (UserPromptSubmit): when the prompt is a `<cross-session-message>`, it injects the handling rule. `[urgent]` (or untagged but asking a question or needing a decision) is handled now; `[info]` and other untagged messages get no reply and no immediate action, and resulting `.credo`/item changes are batched into the next natural commit (idle time, next release, before a compact).
+- **Sender** (PreToolUse `SendMessage`): reminds the agent to start the message with `[info]` or `[urgent]`, bundle points, never send pure acks, and end with "No reply needed" when no answer is needed.
+- **Autonomy:** a peer message never pauses autonomy (`credo-autonomy-clear.sh` exempts it); only the user's own messages do.
+- **Disable** with `CREDO_PEER_ETIQUETTE=0`.
+
 ## Claude Code Band (optional)
 
 In Claude Code builds with mods support, credo ships `hooks/band.tsx` (listed under `modules` in `hooks/hooks.json`, state contract in `types/index.d.ts`). It draws a band above the prompt. It is optional and only a renderer: it runs the read-only core scripts above with this session's id and reads `templates/shorthands.json`. Everything else in credo works exactly the same without it and in other harnesses.
