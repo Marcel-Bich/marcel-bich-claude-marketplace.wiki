@@ -246,10 +246,11 @@ A fresh worktree only contains versioned files. Excluded files such as CLAUDE.md
 
 - **The list** comes from dogma's `worktree-files.sh` when dogma is installed (newest installed version) - the "Worktree files" list in the `### Hydra` subsection of DOGMA-PERMISSIONS.md, e.g. `- link: CLAUDE.md`, `- copy: .env.local`. Without dogma, or when the list is missing or empty, the default applies: link CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md and everything unversioned under `.credo/`, each only if it exists in the main checkout.
 - **link** (default kind) creates a relative symlink to the main checkout; **copy** makes a separate copy for files that must differ per worktree.
-- A directory without tracked files is linked as a whole; a directory with tracked files inside is recursed into and each untracked entry is linked individually (tracked ones come with the checkout).
+- Only ignored paths are linked or copied. An untracked path that is not ignored in the main checkout (e.g. a new uncommitted credo item file) is skipped with `skipped <path> (untracked, not ignored - read it in the main checkout)`: a `git add -A` in the worktree would commit the symlink, and merging would put it into the main branch where the path is a real file. Agents read such paths read-only in the main checkout (`main=`). They are never added to the shared `.git/info/exclude`, which would hide them in the main checkout too.
+- A directory without tracked files is linked as a whole when it is ignored; a directory with tracked files inside (or a not-ignored one holding ignored entries) is recursed into and each untracked entry is handled individually (tracked ones come with the checkout).
 - Versioned paths are skipped with a warning; an existing path in the worktree is never overwritten; nested repositories are skipped.
 - A linked directory that is ignored only by a `dir/` pattern gets an anchored `/dir` line in the shared `.git/info/exclude`, because a `dir/` pattern does not match a symlink (otherwise it would show as untracked in the worktree).
-- Output: `linked`, `copied`, `kept ... (exists)`, `skipped ... (versioned)` lines, then `source=dogma|default` and `main=<main checkout path>`.
+- Output: `linked`, `copied`, `kept ... (exists)`, `skipped ... (versioned)`, `skipped ... (untracked, not ignored - read it in the main checkout)` lines, then `source=dogma|default` and `main=<main checkout path>`.
 
 Symlinks also work on WSL with the repo on an NTFS drive (`/mnt/c`): WSL creates real NTFS symlinks that Windows can read.
 
