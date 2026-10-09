@@ -269,6 +269,39 @@ The `credo-peer-bridge.sh` hook (wired into `SessionStart`, `UserPromptSubmit`, 
 
 The cross-profile bridge only reaches sessions on the same machine. `/credo:peer-lan` (`scripts/credo-peer-lan.py`) extends the same peer model to sessions on DIFFERENT machines in one trusted network, without any cloud. A daemon on each machine publishes its local sessions to its configured peers over TCP and mirrors remote sessions into the local registry, so they appear in `ListAgents` and are reachable via `SendMessage`. It is off until a config exists (`/credo:peer-lan init <other-ip>`), fail-closed to bound networks and an allowlist, pairs each pair of relays with per-peer keys on first link, and leaves every receiving session's own consent gate in place. Trusted peers are an optional local opt-in on top (see Peer message etiquette). Full setup and security model: [`commands/peer-lan.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/peer-lan.md).
 
+Two robustness rules of the relay:
+
+- **Delivery only to live descriptors.** After a crash or resume the registry can hold several descriptors of one session (a dead process with an old socket path next to the live one). The relay delivers only to descriptors whose process is alive (start time and pid namespace match), newest first, tries the next live one when an inject fails before any bytes were sent, never retries after a partial send (no double delivery), and logs the chosen descriptor. With no live descriptor it logs a clear drop reason. Descriptor files are never modified.
+- **Windows tools under WSL without fixed paths.** If a WSL session's PATH has lost the Windows directories (for example after a WSL crash), the relay and its autostart hook still find `powershell.exe` and `cmd.exe`. Under WSL only, they search `Windows/System32` (case-insensitive) on every mounted Windows drive listed in `/proc/mounts` and below the automount root from `/etc/wsl.conf`, so any mount root and drive letter works, and the system drive is preferred. If the tool cannot be found at all, the reason for the disabled LAN side names it and the PATH fix.
+
+## Peer Check
+
+A peer that is missing from `ListAgents` is **not** necessarily down. `ListAgents` only reads the current profile's registry. A Codex session appears there only as a LAN relay mirror (it disappears while the Codex relay or the credo relay is down), a session of another profile only through the peer bridge, and a session whose descriptor is gone not at all - while the process may keep running in its tmux pane. credo's rule is therefore to never report a peer as down only because `ListAgents` does not show it, and to run the peer check first.
+
+`scripts/credo-peer-check.py` (`--json` for machine-readable output, `--no-lan-check` to skip the relay reachability probe) is read-only. It sends no message, opens no inbox socket and writes no file. It lists every channel side by side:
+
+- Claude sessions from the profile registries
+- Claude inbox sockets in both candidate socket directories (the one under `XDG_RUNTIME_DIR` and the `/tmp` fallback), counted only while they are really bound
+- LAN relay mirrors (a Codex mirror is shown as kind codex)
+- the Codex relay (its session list, whether its port listens, the tail of its log)
+- the credo LAN relay (daemon status and its `check` output)
+- tmux sessions (a pane that runs a known session is merged into that row)
+
+Each row carries a kind (claude, codex, lan, tmux-only), how it can be reached (SendMessage, a2a, tmux only, none) and when it was last seen. Warnings come first and name the cause. They cover a LAN relay that is disabled (with its reason, since it silently cuts cross-machine peers), a Codex relay that is not running, a local relay peer that is not listening, a relay daemon that is down, and a **split world**.
+
+A split world means live sockets in both socket directories, because sessions were started with a different `XDG_RUNTIME_DIR`. To fix it, start all sessions with the same `XDG_RUNTIME_DIR` (all set to the same directory, or all unset). A SessionStart hook adds one hint line when the current session's own socket directory holds fewer live peers than another one and stays silent otherwise. Disable it with `CREDO_PEER_SPLIT_HINT=0`.
+
+### Ping / pong per peer kind
+
+Use a ping only when a liveness answer is really needed. It is a real message, so the peer message etiquette applies.
+
+| Kind | How to ping | Notes |
+|------|-------------|-------|
+| claude | `SendMessage` to its `ListAgents` name, ask for a one-word reply | A session in another permission mode may hold the message for its user, so silence is not proof of down |
+| codex | `SendMessage` to its relay mirror name, expect the reply from that Codex session | An idle Codex session may need a nudge in its tmux pane; without a mirror use its a2a channel or look at its tmux pane |
+| lan | `SendMessage` to the mirror name (travels over the relay) | If it fails, run `credo-peer-lan.py check` for reachability and the LAN enabled / disabled reason |
+| tmux-only | No message channel | Look at the pane (capture without scroll-back) to see whether it is alive |
+
 ## Self-Restart
 
 `/credo:self-restart` (`scripts/credo-self-restart.py`) lets a session restart itself - typically to load plugin updates - and come back as exactly the same session in the same profile, continuing on its own with a wake prompt. Outside autonomous mode it runs only after the user's explicit yes via the Ask tool (`run --user-confirmed`); in autonomous mode it is announced at least 5 minutes ahead with an ntfy push and can be cancelled. It never runs while own background subagents or shells still run (a restart would end them), and in a tmux pane it waits until the session is idle with an empty input field. Details: [`commands/self-restart.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/self-restart.md).
