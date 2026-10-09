@@ -6,7 +6,7 @@ The mentor framework for Claude Code: a self-contained process layer that govern
 
 Credo (Latin: "I believe") is the mentor - it governs how a whole session runs, and the other tools slot in around it. It turns a loose set of good habits into an enforced, project-local workflow. Instead of relying on tribal knowledge that drifts between sessions, credo puts the process on disk: the working mode of a session, the status of every task, the requirements you approved, and the safety rules that must survive delegation.
 
-It is opinionated by design and stands alone. No dependency on foreign skills - every rule lives inside the plugin. Only two touchpoints are external and both are documented honestly below: the `limit` plugin (recommended prerequisite for a few features) and `ntfy` (optional push notifications).
+It is opinionated by design and stands alone. No dependency on foreign skills - every rule lives inside the plugin. Only three touchpoints are external and all are documented honestly below: the `limit` plugin (recommended prerequisite for a few features), `tmux` (strongly recommended, needed by the self-compact and self-reload commands) and `ntfy` (optional push notifications).
 
 Design principles:
 
@@ -31,12 +31,14 @@ Or within a Claude session:
 
 After installing, run `/credo:setup` to initialize a project and, optionally, pre-fill config.
 
+**Strongly recommended:** Start Claude Code inside tmux. `/credo:self-compact` and `/credo:self-reload` only work there, and `/credo:self-restart` only waits for an idle pane there. `/credo:setup` detects tmux and helps install it - see [tmux (strongly recommended)](#tmux-strongly-recommended).
+
 ## Commands
 
 | Command | Description |
 |---------|-------------|
 | `/credo:psalm` | Interactive guide to available topics and workflows |
-| `/credo:setup` | Interactive setup wizard: install plugins, sync instructions, init project |
+| `/credo:setup` | Interactive setup wizard: install plugins, sync instructions, init project, detect tmux and help install it (strongly recommended) |
 | `/credo:migrate` | Migrate an existing repo into the `.credo/` structure (one-time onboarding) |
 | `/credo:project` | Pin which repo credo targets (hub-aware), or show the resolved target |
 | `/credo:session-init` | Load the main-agent delegation-first workflow instructions |
@@ -52,7 +54,8 @@ After installing, run `/credo:setup` to initialize a project and, optionally, pr
 | `/credo:disable` | Disable credo for this directory (silence onboarding and the [credo] line here, reversible) |
 | `/credo:enable` | Enable credo for this directory (opt in; overrides a previous decline) |
 | `/credo:self-restart` | Restart this session and resume exactly the same session in the same profile (e.g. to load plugin updates); `check` (dry run), `run --user-confirmed` / `run --announce 300` (autonomous only) `[--update]`, both only with `--no-background-work` after checking that no own background subagent or shell still runs, `cancel`, `status` |
-| `/credo:self-compact` | After a green compact-plus report, type the real `/compact` into this session's own tmux pane once it is idle with an empty input field; `check` (dry run), `run --auto` (autonomous only) / `run --user-confirmed` (after an Ask yes), `cancel`, `status`; running background subagents / shells / monitors do not block it (they survive `/compact`) |
+| `/credo:self-reload` | After a plugin update, the cheap first try: type `/reload-plugins` and `/reload-skills` into this session's own tmux pane once it is idle, then `.` to wake it (60 s fallback re-send); the woken turn checks whether the reload was enough, else `/credo:self-restart --update` (cc-up); `check`, `run --auto` (autonomous only) / `run --user-confirmed` (after an Ask yes) `[--update]`, `cancel`, `status`; no background work of any kind blocks it |
+| `/credo:self-compact` | After a green compact-plus report, type the real `/compact` into this session's own tmux pane once it is idle with an empty input field; `check` (dry run), `run --auto` (autonomous only) / `run --user-confirmed` (after an Ask yes), `cancel`, `status`; no background work of any kind blocks it (subagents, shells, scripts, monitors survive `/compact`); afterwards the session wakes itself with `.` |
 | `/credo:peer-lan` | Start, stop, or check the LAN peer relay (cross-machine peer messaging, no cloud); also guided setup, network binding, pairing status and the local trusted-peers list (`trust list` / `add` / `remove`) |
 
 Skills and hooks are auto-discovered by Claude Code from the `skills/` and `hooks/` directories, so only the commands are declared in the manifest.
@@ -270,9 +273,24 @@ The cross-profile bridge only reaches sessions on the same machine. `/credo:peer
 
 `/credo:self-restart` (`scripts/credo-self-restart.py`) lets a session restart itself - typically to load plugin updates - and come back as exactly the same session in the same profile, continuing on its own with a wake prompt. Outside autonomous mode it runs only after the user's explicit yes via the Ask tool (`run --user-confirmed`); in autonomous mode it is announced at least 5 minutes ahead with an ntfy push and can be cancelled. It never runs while own background subagents or shells still run (a restart would end them), and in a tmux pane it waits until the session is idle with an empty input field. Details: [`commands/self-restart.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/self-restart.md).
 
+## Self-Reload
+
+`/credo:self-reload` (`scripts/credo-self-reload.py`) is the first try after a plugin update. The full restart (`/credo:self-restart --update`, cc-up) is only the fallback when the reload was not enough.
+
+- **Flow.** A detached worker optionally runs the allowlisted plugin update first (`--update`, same allowlist as self-restart). It then types `/reload-plugins` and `/reload-skills` into the session's OWN tmux pane, each only into an idle pane with an empty input field and no dialog, verified before Enter, and the next key only after the command's `Reloaded` result line (or its timeout). The reload commands do not start a model turn, so it finally types `.` to wake the session.
+- **Fallback.** A UserPromptSubmit hook consumes the wake file on the next prompt of the session (any prompt counts), which cancels the timer. When no new turn started within 60 s, the `.` is sent again, but only while the pane is idle and the wake is still pending, at most 3 times. The helper's own `.` never pauses autonomous mode; a real message that arrives first is handled normally.
+- **cc-up only if needed.** The woken turn gets a note with the loaded vs newest installed credo version. When the reload was not enough, the agent falls back to `/credo:self-restart --update` under its owner rule.
+- **Nothing in the background blocks it.** Running subagents, background shells, scripts, monitors and other background services are ignored; they survive a reload.
+- **Owner rule.** Autonomous mode runs it without a question (`run --auto`); interactive modes ask once via the Ask tool, then `run --user-confirmed`. It never runs at the same time as `/credo:self-compact`.
+- **tmux required.** Outside tmux `check` says so; reload by hand or use `/credo:self-restart`.
+
+Details: [`commands/self-reload.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/self-reload.md).
+
 ## Self-Compact
 
-`/credo:self-compact` (`scripts/credo-self-compact.py`) runs the real Claude Code `/compact` on the same session, to save tokens - only after a green `compact-plus` report (it refuses without the fresh rehydrate breadcrumb compact-plus leaves). It works only inside tmux: a detached worker types the `/compact` line into the session's OWN pane once the session is idle, the input field is empty and no dialog, Ask question, permission prompt or menu is open, and never retypes user input. Autonomous mode runs it automatically (`run --auto`); interactive modes ask once via the Ask tool, then `run --user-confirmed`. Running background subagents, shells and monitors do not block it, because they survive `/compact`. Details: [`commands/self-compact.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/self-compact.md).
+`/credo:self-compact` (`scripts/credo-self-compact.py`) runs the real Claude Code `/compact` on the same session, to save tokens - only after a green `compact-plus` report (it refuses without the fresh rehydrate breadcrumb compact-plus leaves). It works only inside tmux: a detached worker types the `/compact` line into the session's OWN pane once the session is idle, the input field is empty and no dialog, Ask question, permission prompt or menu is open, and never retypes user input. Autonomous mode runs it automatically (`run --auto`); interactive modes ask once via the Ask tool, then `run --user-confirmed`. No background work of any kind blocks it (subagents, shells, scripts, monitors and other background services survive `/compact`).
+
+After the compact the session wakes itself. A finished `/compact` does not start a model turn, so the worker waits for a deterministic signal: Claude Code fires SessionStart with source `compact` when the compaction is done, and the credo SessionStart hook then drops a compact-done marker, but only while a self-compact of that session is in flight. The worker then types `.` into the idle prompt to start the next turn, with the same 60 s fallback as `/credo:self-reload`. Without the signal in time it types `.` only into an idle pane (the woken agent checks whether the compact happened); otherwise it types nothing and sends an ntfy push. Details: [`commands/self-compact.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/self-compact.md).
 
 ## Peer message etiquette
 
@@ -349,7 +367,7 @@ The band refreshes on session start, after Bash tool calls, at turn end and ever
 
 ## Dependencies
 
-credo works on its own. Two touchpoints are external.
+credo works on its own. Three touchpoints are external.
 
 ### `limit` plugin - recommended prerequisite
 
@@ -363,6 +381,24 @@ The [Limit](./Claude-Code-Limit-Plugin) plugin is a prerequisite for two feature
 - **Budget data source** - the budget skill reads the limit cache (`/tmp/claude-mb-limit-cache_*.json`) for the 5-hour and weekly utilization and reset times.
 
 If the `limit` plugin is absent, these features are silently unavailable. There is no error; credo simply does not run the budget or auto-compact logic that has no data.
+
+### tmux (strongly recommended)
+
+Run Claude Code inside [tmux](https://github.com/tmux/tmux). Several credo features type into the session's OWN terminal pane, and only tmux gives them a pane they can safely inspect and type into:
+
+- **`/credo:self-compact`** - tmux only. Outside tmux it refuses and you compact by hand.
+- **`/credo:self-reload`** - tmux only (types `/reload-plugins` and `/reload-skills` into the own pane).
+- **`/credo:self-restart`** - works without tmux (new Windows Terminal tab / terminal window), but only inside tmux it waits until the pane is idle with an empty input field, so a prompt you are typing is never lost, and relaunches in the same pane.
+
+This fits WSL too, because tmux runs inside the WSL distro like on any Linux and the Windows Terminal tab is just the window around it. Native Windows has no tmux - use WSL.
+
+`/credo:setup` (Step 11) detects whether tmux is installed and whether the current session runs inside it, shows the exact install command for your package manager (apt, dnf, pacman, zypper, brew) and runs it only after your explicit yes. It can also add a small `ctmux` shell function (bash, zsh or fish, again only after a yes) that always starts Claude Code inside a named tmux session and re-attaches to it if it already exists:
+
+```bash
+ctmux() { if [ -n "$TMUX" ]; then claude; else tmux new-session -A -s "${1:-claude}" claude; fi; }
+```
+
+When credo is active and a session starts outside tmux, the SessionStart hook adds one short line recommending tmux. It stays silent after you declined tmux in `/credo:setup` Step 11 (stored as `tmux.hint: false` in the credo config), in non-terminal hosts (`CLAUDE_CODE_ENTRYPOINT` other than `cli`) and with `CREDO_TMUX_HINT=false`.
 
 ### `ntfy` - optional
 
