@@ -10,14 +10,17 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 
 - **Real API Data** - Shows actual utilization from Anthropic's OAuth API (same as `/usage`)
 - **Colored Progress Bars** - Visual indicators with signal colors based on utilization
-- **Multiple Limits** - 5-hour, 7-day, Sonnet, and Extra Credits
-- **Reset Times** - Shows exact reset date and time for each limit
+- **Multiple Limits** - 5-hour, 7-day, Sonnet, and Extra Credits, plus further entries of the API's `limits[]` list (e.g. per-model `weekly_scoped` limits)
+- **Reset Times** - Shows exact reset date and time for each limit; after a reset time has passed the bar shows `0.0% ... (reset)`
+- **Stale Marker** - `[stale 12m]` marks API numbers older than `CLAUDE_MB_LIMIT_STALE_AFTER`
 - **Highscore Tracking** - Track your highest token usage per plan (enabled by default)
-- **LimitAt Achievement** - Discover real plan limits when hitting >95% API usage
+- **Est100% Estimate** - Per-device estimate of the token count at 100 % API utilization, shown on the device line
+- **Averages** - `[AvgPeak:X%]` (average peak per completed window) and `[Avg:Y%/h]` / `[Avg:Y%/d]` (average consumption incl. idle time)
+- **Deduplicated Token Ledger** - One ledger for main agent and subagents, every API message counted once, bounded reads that never block the statusline
 - **CWD Display** - Current working directory
 - **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch, prefixed with `git: <parent>/<repo>` showing the resolved target repo (follows the agent into whatever repo it last worked in, even from a non-git hub directory)
 - **Context Metrics** - Used tokens, tokens left, context max, context left %
-- **Token Metrics** - Input, Output, Cached, User Tokens
+- **Token Metrics** - Session sums (main agent + its subagents) from the ledger: Input (incl. cache writes), Output, Cached (cache reads), User Tokens; falls back to `LastReq` (last request) when the ledger is unreadable
 - **Session Info** - Session duration, API duration, session cost
 - **Smart Display** - Only shows limits that are available/relevant
 - **Cross-Platform** - Works on Linux, macOS, and WSL2
@@ -27,7 +30,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 
 | Command | Description |
 |---------|-------------|
-| `/limit:highscore` | Display all highscores and LimitAt achievements |
+| `/limit:highscore` | Display highscores, Est100%, window tokens, per-model lifetime breakdown and averages |
 
 ## Output Example
 
@@ -105,6 +108,7 @@ Sources 1 and 3 are soft dependencies - without them, only cwd-based discovery i
 | 7d Sonnet | 7-day Sonnet-specific limit | Only if utilization > 0 |
 | Extra | Extra usage credits | Only if enabled AND used > $0 |
 | 7d Opus | 7-day Opus-specific limit | Future-ready: appears once Anthropic includes Opus utilization in API response |
+| 7d `<Model>` | Further limits from the API's `limits[]` list (e.g. `weekly_scoped` per model) | If present in the API response (`CLAUDE_MB_LIMIT_SCOPED`) |
 
 ## Requirements
 
@@ -293,15 +297,24 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_PROGRESS` | `true` | Show progress bars |
 | `CLAUDE_MB_LIMIT_RESET` | `true` | Show reset times |
 | `CLAUDE_MB_LIMIT_SHOW_ERRORS` | `false` | Show "limit: error" on failures |
-| `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug_${PROFILE_NAME}.log |
+| `CLAUDE_MB_LIMIT_DEBUG` | `false` | Log to /tmp/claude-mb-limit-debug_${PROFILE_NAME}.log (`true`, `1`, `yes` or `on`; same flag for every script) |
 | `CLAUDE_MB_LIMIT_AUTO_REFRESH_INTERVAL` | `20` | Statusline `refreshInterval` (seconds) the SessionStart hook adds when the field is missing; `0` disables the auto-heal, a positive integer sets the seconds |
 | `CLAUDE_MB_LIMIT_REFRESH_CADENCE` | `150` | Base seconds between usage-API refreshes; plus 0-60s jitter -> 150-210s (avg ~180). This is the knob for usage-endpoint rate limits |
-| `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Max age (seconds) of the local JSONL token-accounting scan cache. No API calls - unrelated to rate limits |
+| `CLAUDE_MB_LIMIT_CACHE_AGE` | `120` | Seconds between global scans of the JSONL transcripts for the token ledger. No API calls - unrelated to rate limits; the scan runs detached and never blocks the render |
+| `CLAUDE_MB_LIMIT_SESSION_SCAN` | `10` | Minimum seconds between scans of the current session transcript |
+| `CLAUDE_MB_LIMIT_SESSION_SCAN_BYTES` | `2097152` | About this many bytes (2 MiB) of the current session transcript are read per render (a single longer line is read whole); a larger backlog is read over several renders and by the detached scan |
+| `CLAUDE_MB_LIMIT_BG_SCAN_BUDGET` | `25` | Time budget (seconds) of one detached global scan; a first backfill continues on the next scans |
+| `CLAUDE_MB_LIMIT_SCAN_BYTES` | `0` | Byte budget of one global scan (`0` = only the time budget applies) |
+| `CLAUDE_MB_LIMIT_STALE_AFTER` | `600` | Mark API numbers as `[stale ...]` when the usage cache is older than this many seconds |
+| `CLAUDE_MB_LIMIT_SCOPED` | `true` | Show further limits from the API's `limits[]` list (e.g. `weekly_scoped`) |
+| `CLAUDE_MB_LIMIT_EST_MIN_PCT` | `20` | Minimum API utilization for an Est100% sample |
+| `CLAUDE_MB_LIMIT_EST_MAX_AGE` | `120` | Est100% samples only use API numbers younger than this many seconds |
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
 | `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking (device-local usage) |
 | `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom device label for highscore display |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | Base directory for Claude config (multi-account support) |
 | `CLAUDE_MB_LIMIT_OPUS` | `true` | Show Opus limit (future-ready: appears once Anthropic includes Opus utilization in API response) |
+| `CLAUDE_MB_LIMIT_AVERAGE` | `true` | Show `[AvgPeak:...]` / `[Avg:...]` averages |
 | `CLAUDE_MB_LIMIT_HISTORY_ENABLED` | `true` | Enable history tracking for average display |
 | `CLAUDE_MB_LIMIT_HISTORY_INTERVAL` | `600` | Minimum seconds between history writes (10 min) |
 | `CLAUDE_MB_LIMIT_HISTORY_DAYS` | `28` | History retention in days |
@@ -428,28 +441,31 @@ Highscore tracking solves this elegantly:
 ### Output with Highscore Enabled
 
 ```
-5h all [==--------]  14% reset: 2026-01-08 22:00 [LimitAt:15.2M]
-5h all [=====-----] ~50% reset: 2026-01-08 22:00 [Highest:7.5M/15.2M] (my-desktop)
-7d all [----------]   3% reset: 2026-01-09 20:00
-7d all [=---------]  ~8% reset: 2026-01-09 20:00 [Highest:4.2M/52.3M] (my-desktop)
+5h all [==--------]  14% reset: 2026-01-08 22:00 [AvgPeak:41.3%] [Avg:6.2%/h]
+5h all [=====-----] ~50% reset: 2026-01-08 22:00 [Highest:7.5M/15.2M] [Est100%:9.8M] (my-desktop)
+7d all [----------]   3% reset: 2026-01-09 20:00 [AvgPeak:57.8%] [Avg:7.9%/d]
+7d all [=---------]  ~8% reset: 2026-01-09 20:00 [Highest:4.2M/52.3M] [Est100%:~61.0M] (my-desktop)
 ```
 
 - **Line 1:** API/User-wide usage (all devices)
-- **Line 2:** Local/Device usage showing `~` prefix (estimated from highscore), your `[Highest:current/record]`, and device name
+- **Line 2:** Local/Device usage showing `~` prefix (estimated from highscore), your `[Highest:current/record]`, the per-device `[Est100%:X]` and device name
 
-### LimitAt Achievement (Easter-Egg)
+All token numbers here are work tokens (input + output + cache writes) from the deduplicated ledger, see [Token Ledger](#token-ledger).
 
-When you break your highscore while at **>95% API utilization**, you have effectively discovered the **real limit** of your plan!
+### Est100% Estimate
 
-```
-5h all [==========]  98% reset: 2026-01-08 22:00 [LimitAt:15.2M]
-```
+`[Est100%:X]` is a continuous estimate of where 100 % API utilization lies, in work tokens:
 
-`[LimitAt:X.XM]` shows the discovered real limit. This is displayed only when:
-1. You set a new highscore AND
-2. Your API utilization is >= 95% at that moment
+- It is the median of `window_tokens / (API% / 100)` over samples taken at >= 20 % API utilization (`CLAUDE_MB_LIMIT_EST_MIN_PCT`) in the current window.
+- Without samples in the current window it falls back to the value of the previous window, shown with a leading `~`.
+- It replaces the former LimitAt easter egg, which compared counts from different schemes and almost never refreshed.
 
-Think of it as an achievement: "Find the real limit of your plan!"
+**Per-device value.** Est100% is shown on the device line, not on the account-wide line. The tokens come from this device's transcripts only (other devices keep their own config directory and cannot be read from here), while the API percentage is account-wide. With parallel use of the same account on other devices the estimate is therefore a lower bound.
+
+**When no samples are taken:**
+
+- While the transcript backfill is incomplete - window tokens are still missing, so the ratio would be too low. `/limit:highscore` says so while the backfill runs.
+- While the API numbers are older than `CLAUDE_MB_LIMIT_EST_MAX_AGE` (default 120 s) - an old percentage would make the ratio too high.
 
 ### State File Format
 
@@ -457,6 +473,7 @@ Highscore data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limi
 
 ```json
 {
+  "schema_version": 2,
   "plan": "max20",
   "highscores": {
     "max20": {"5h": 5200000, "7d": 52300000},
@@ -464,25 +481,19 @@ Highscore data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limi
     "pro": {"5h": 480000, "7d": 3200000},
     "unknown": {"5h": 1000000, "7d": 10000000}
   },
-  "limits_at": {
-    "max20": {"5h": 15200000, "7d": null},
-    "max5": {"5h": null, "7d": null},
-    "pro": {"5h": null, "7d": null},
-    "unknown": {"5h": null, "7d": null}
-  },
-  "window_tokens_5h": 2300000,
-  "window_tokens_7d": 8700000,
-  "last_5h_reset": "2026-01-18T04:00:00Z",
-  "last_7d_reset": "2026-01-15T04:00:00Z"
+  "windows": {"5h": {...}, "7d": {...}},
+  "est": {"5h": {"id": ..., "samples": [...], "prev": ...}, "7d": {...}}
 }
 ```
 
 **Fields explained:**
+- `schema_version` - State schema (2 since v2.36.0)
 - `plan` - Current detected plan (from credentials.json)
-- `highscores` - Highest recorded usage per plan, per window
-- `limits_at` - Discovered real limits (only filled when achievement triggered)
-- `window_tokens_*` - Current accumulator for the active window
-- `last_*_reset` - Last known reset time (to detect window resets)
+- `highscores` - Highest recorded work-token usage per plan, per window (only rises)
+- `windows` - Last known `resets_at` and API value per window, used to detect window resets and derive the window start
+- `est` - Est100% samples of the current window (`tokens / (API% / 100)`, the last 50 are kept) and the median of the previous window as fallback
+
+Window tokens are no longer accumulated in this file; they are summed from the [Token Ledger](#token-ledger) for the time since the window start. Upgrading to schema 2 discards the old highscores and LimitAt values once (they were measured in an inflated unit); a `.bak` copy of the old state is kept.
 
 ### Plan Detection
 
@@ -521,42 +532,64 @@ Conservative starting values (will be exceeded quickly with normal usage):
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking |
-| `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom label shown in statusline |
+| `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom label shown in statusline and in `/limit:highscore` |
+| `CLAUDE_MB_LIMIT_EST_MIN_PCT` | `20` | Minimum API utilization for an Est100% sample |
+| `CLAUDE_MB_LIMIT_EST_MAX_AGE` | `120` | Est100% samples only use API numbers younger than this many seconds |
 
 ### /limit:highscore Command
 
-Run `/limit:highscore` to see all your highscores and achievements:
+Run `/limit:highscore` to see your highscores, Est100%, window tokens, lifetime breakdown and averages (abridged):
 
 ```
 ## Highscore Status
 
-**Aktueller Plan:** max20
+**Plan:** max20 | **Device:** my-desktop
 
-### Highscores (alle Plaene)
+### Combined Total (Main + Subagents)
 
-| Plan | 5h Highest | 7d Highest |
-|------|-----------|-----------|
-| max20 | 5.2M | 52.3M |
-| max5 | 2.1M | 18.7M |
-| pro | 480K | 3.2M |
+**15.2M Tokens** | $27.38 | Cache reads: 1.2G
 
-### LimitAt Achievements
+### Current Window (Main + Subagents)
 
-| Plan | 5h LimitAt | 7d LimitAt |
-|------|-----------|-----------|
-| max20 | 15.2M | - |
+- **5h:** 2.3M Tokens (cache reads 180.4M)
+- **7d:** 8.7M Tokens (cache reads 702.1M)
 
-### Aktuelles Window
+### Current Usage (from API)
 
-- 5h: 2.3M tokens
-- 7d: 8.7M tokens
-- Device: my-desktop
+- **5h:** 14% (resets in 2h 10m - 2026-01-08 22:00)
+- **7d:** 3% (resets in 1d 20h - 2026-01-09 20:00)
+
+### Local Highscores and Est100%
+
+**Highscores (max20)**
+- 5h: 5.2M
+- 7d: 52.3M
+
+**Est100% (my-desktop)** (median of this device's tokens / (account-wide API% / 100), samples at >= 20 %)
+- 5h: 9.8M
+- 7d: 61.0M
+
+### Lifetime Breakdown (per model)
+
+**Main Agent:**
+- <model id>: 12.1M (cache reads 950.3M), $21.40
+
+**Subagents:**
+- <model id>: 3.1M (cache reads 249.7M), $5.98
+
+### History & Averages
+
+**Averages (account-wide API utilization):**
+- 5h: average peak per window (7d) 41.3% | usage per hour (24h) 6.2%
+- 7d: average peak per window (28d) 57.8% | usage per day (7d) 7.9%
 ```
+
+While the transcript backfill is still running, the "Current Window" block notes that the window sums are incomplete and that no Est100% samples are taken yet. A model without a known price shows `cost n/a (unknown price)` instead of a guessed cost.
 
 ### FAQ
 
 **Q: What happens when the 5h/7d window resets?**
-A: Window tokens reset to 0. Your highscore remains unchanged.
+A: Window tokens are summed from the new window start, so they start again near 0. Your highscore remains unchanged. A reset is detected when `resets_at` moves, when the utilization drops sharply (more than 20 points or below half) with an unchanged `resets_at`, or when the stored reset time has passed.
 
 **Q: What happens when I downgrade my plan (e.g., max20 to pro)?**
 A: The plugin automatically detects the new plan and uses the corresponding highscore. Each plan has its own separate records.
@@ -564,50 +597,78 @@ A: The plugin automatically detects the new plan and uses the corresponding high
 **Q: Can I reset my highscores?**
 A: Delete `~/.claude/marcel-bich-claude-marketplace/limit/limit-highscore-state_${PROFILE_NAME}.json` to start fresh.
 
-**Q: Why is LimitAt not showing?**
-A: LimitAt only appears when you break your highscore at >95% API utilization. Most users never hit this - it is an achievement, not a regular feature.
+**Q: Where did LimitAt go?**
+A: LimitAt was removed in v2.36.0. It compared counts from different schemes and almost never refreshed. The continuous [Est100% Estimate](#est100-estimate) replaces it.
+
+**Q: Why does Est100% not appear?**
+A: It needs samples at >= 20 % API utilization in the current window (or a value from the previous window). No samples are taken while the transcript backfill is incomplete or while the API numbers are older than `CLAUDE_MB_LIMIT_EST_MAX_AGE`.
 
 ## Average Display
 
-The plugin shows rolling averages for each limit line (enabled by default).
+The plugin shows averages from the local history on the account-wide limit lines (enabled by default).
 
 ### Output
 
 ```
-5h all [==--------]  14% reset: 2026-01-08 22:00 [Average:12%/15%]
-7d all [----------]   3% reset: 2026-01-09 20:00 [Average:5%/8%]
+5h all [==--------]  14% reset: 2026-01-08 22:00 [AvgPeak:41.3%] [Avg:6.2%/h]
+7d all [----------]   3% reset: 2026-01-09 20:00 [AvgPeak:57.8%] [Avg:7.9%/d]
 ```
 
-The format is `[Average:LOCAL%/API%]`:
-- **LOCAL%** - Average utilization from this device (24h window for 5h, 7d window for 7d)
-- **API%** - Average utilization from the API (all devices)
+- **`[AvgPeak:X%]`** - Average peak utilization per completed window (over the last 7 days for 5h, over the last 28 days for 7d). The Opus and Sonnet lines show `AvgPeak` only.
+- **`[Avg:Y%/h]`** (5h, over 24 hours) / **`[Avg:Y%/d]`** (7d, over 7 days) - Average consumption per hour / day, idle time included.
+
+Values are rounded half-up to one decimal. History entries record `resets_at`, so completed windows can be told apart. The former `[Average:L%/A%]` display was removed in v2.36.0 (both halves read the same field).
 
 ### Configuration
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLAUDE_MB_LIMIT_AVERAGE` | `true` | Show average display |
+| `CLAUDE_MB_LIMIT_AVERAGE` | `true` | Show `[AvgPeak:...]` / `[Avg:...]` averages |
 
 History data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-history_${PROFILE_NAME}.jsonl`.
 
 ## LifetimeTotal Tracking
 
-The model line shows `LifetimeTotal: X.XM $XX.XX` - your accumulated token usage and cost across all sessions on this device.
+The model line shows `LifetimeTotal: X.XM $XX.XX` - your accumulated work tokens (input + output + cache writes) and cost across all sessions on this device, main agent and subagents. It comes from the same [Token Ledger](#token-ledger) as the session line, window tokens, highscores and Est100%.
 
 ### How It Works
 
-- Scans JSONL conversation logs in `~/.claude/projects/`
-- Uses byte-offset tracking for efficient incremental scanning (only reads new data)
-- Per-model pricing: Haiku, Sonnet, and Opus tokens are priced separately
-- Accumulated totals persist in state files between sessions
+- Cost is priced per concrete model id, cache writes by TTL. Models without a known price are not guessed, their cost is shown as `$X+n/a`.
+- Cache reads are tracked and shown separately (`/limit:highscore`), never added 1:1.
+- Lifetime totals are kept in the ledger and survive the deletion of transcripts.
+
+### Token Ledger
+
+All local token numbers come from one deduplicated ledger built from the Claude Code transcripts (`projects/<project>/<session>.jsonl` and `.../<session>/subagents/agent-*.jsonl`), for main agent and subagents alike:
+
+- **One count per API message.** Claude Code writes one transcript line per content block (thinking, text, tool use) and repeats the message's usage on each. Lines are deduplicated by `message.id` + `requestId` (last line wins), so a message split across two incremental reads is still counted once.
+- **One spelling per transcript.** Paths are canonicalized (duplicate slashes, `/./` and symlinked directories), so a transcript is never counted twice under two spellings, e.g. with a trailing slash in `CLAUDE_CONFIG_DIR`.
+- **Work tokens** = input + output + cache writes. Cache reads (typically about 99 % of the raw volume) are tracked separately.
+- **Windows from timestamps.** Messages are summed into 5-minute buckets; window tokens are the sum since the window start (`resets_at` - 5h / 7d), so there is no per-render delta and no baseline that a lost write could reset.
+- **Only native models.** Only `claude-*` model ids are counted.
+- **Safe state.** All state read-modify-writes run under a lock with atomic writes, so parallel sessions cannot corrupt them; an unreadable state skips the local values for one render instead of counting from 0.
+
+**Bounded reading.** Reading is linear in the bytes read (one prefilter, one streaming JSON pass, one pass for dedup and sums) and always bounded:
+
+- **Per render** only the current session transcript is read, about `CLAUDE_MB_LIMIT_SESSION_SCAN_BYTES` (default 2 MiB) per render. A single line longer than that is read whole. The render-time scan runs at most every `CLAUDE_MB_LIMIT_SESSION_SCAN` seconds and writes nothing while the transcript did not grow. A trailing partial line is left for the next read.
+- **The global scan** over all transcripts runs detached every `CLAUDE_MB_LIMIT_CACHE_AGE` seconds, so it never blocks the statusline. It stops at its time budget (`CLAUDE_MB_LIMIT_BG_SCAN_BUDGET`, default 25 s, checked with millisecond resolution) and at an optional byte budget (`CLAUDE_MB_LIMIT_SCAN_BYTES`, default `0` = time budget only). Small transcripts are read in batches.
+- **Resume.** Both scans resume from stored byte offsets; unfinished files are marked pending and continued by the next scan.
+
+**Backfill after an upgrade.** The ledger is backfilled from all existing transcripts in the background over a few detached scans. Until the backfill is complete the window sums are too low, so no Est100% samples are taken (`/limit:highscore` says so while it runs).
+
+**Pruning.** Entries of deleted transcripts are pruned; the lifetime totals keep their tokens. A transcript read or marked pending in the same run is never pruned.
+
+**Known limit.** Deduplication works per transcript file. The rare API message that appears in two files (e.g. a subagent sidechain and its parent transcript) is counted in both - about 1 % extra in observed transcripts.
 
 ### State Files
 
 State is stored in `~/.claude/marcel-bich-claude-marketplace/limit/`:
-- `limit-main-agent-state_${PROFILE_NAME}.json` - Main agent tokens
-- `limit-subagent-state_${PROFILE_NAME}.json` - Subagent tokens
+- `limit-ledger_${PROFILE_NAME}.json` - Token ledger (per-file offsets, 5-minute buckets, lifetime totals per model for main agent and subagents)
+- `limit-highscore-state_${PROFILE_NAME}.json` - Highscores, window tracking and Est100% samples
 
-**Note:** If state files are deleted, totals reset. Only currently existing JSONL files can be rescanned - tokens from deleted logs are lost.
+The former separate main/subagent scanner states and the stdin delta accounting state are no longer written.
+
+**Note:** If the ledger file is deleted, lifetime totals reset. Only currently existing transcripts can be rescanned - tokens from deleted logs are lost.
 
 ## How It Works
 
@@ -620,6 +681,8 @@ State is stored in `~/.claude/marcel-bich-claude-marketplace/limit/`:
 ### Rate Limiting
 
 To avoid excessive API calls, the usage endpoint is only re-fetched on a jittered cadence (default 150-210s, avg ~180), with a 60s hard floor and error backoff. The cache is stored in `/tmp/claude-mb-limit-cache_${PROFILE_NAME}.json`. If you hit usage-endpoint rate limits, raise the cadence via `CLAUDE_MB_LIMIT_REFRESH_CADENCE` (base seconds, default 150). Note: `CLAUDE_MB_LIMIT_CACHE_AGE` is a different setting - it only bounds the local JSONL token-accounting scan and makes no API calls, so it has no effect on rate limits.
+
+A 429 response stores one `retry_at`. The statusline shows exactly that countdown and `refresh-usage.sh` does not call the API before it. When the usage cache is older than `CLAUDE_MB_LIMIT_STALE_AFTER` (default 600 s) the limit lines are marked `[stale Xm]`; after a limit's `resets_at` has passed it shows `0.0% ... (reset)` instead of the previous window's value.
 
 **Warning:** Do not lower `CLAUDE_MB_LIMIT_REFRESH_CADENCE` below the default. Anthropic may rate-limit or block your account if you make too many usage-endpoint requests. The default is a safe value - raise it, do not lower it.
 
@@ -678,6 +741,8 @@ This plugin reads your OAuth token from the local credentials file to authentica
 1. **Unofficial API** - The `/api/oauth/usage` endpoint is not officially documented and may change
 2. **Token Expiry** - If your OAuth token expires, you'll need to re-login with `claude /login`
 3. **Rate Limits** - The script is called on each statusline refresh; Anthropic may rate-limit excessive calls
+4. **Per-file deduplication** - The token ledger deduplicates API messages per transcript file. A message present in two transcripts (e.g. a subagent sidechain and its parent) is counted in both, about 1 % extra
+5. **Est100% is per device** - Only this device's transcripts are readable while the API percentage is account-wide; with parallel use on other devices Est100% is a lower bound
 
 ## Updating
 
