@@ -106,7 +106,7 @@ When enabled (`CLAUDE_MB_NOTIFY_HAIKU=true`), the plugin uses Haiku to generate 
 **(v1.4.0+)** Every notification (Stop, PreToolUse, Notification) shows where the session works:
 
 ```
-Tool waiting | cwd: .../marcel/workstation
+alice-task | cwd: .../marcel/workstation
 
 git: Marcel-Bich/marcel-bich-claude-marketplace
 Bash: ls -la
@@ -116,18 +116,19 @@ tmux: workspace | kitty: workspace
 
 ### Title
 
-`<event> | cwd: .../<parent>/<dir>` - the last two segments of the hook's cwd. Short paths with nothing to shorten are shown as is (`/`, `/tmp`, `/home/marcel`).
+`<name> | cwd: .../<parent>/<dir>` - the last two segments of the hook's cwd. Short paths with nothing to shorten are shown as is (`/`, `/tmp`, `/home/marcel`). What the toast is about (done, tool waiting, permission prompt) is in the body. The Done toast keeps its sparkle in front (`<sparkle> <name> | cwd: ...`) as the only event marker.
 
-`<event>` is `Tool waiting` for PreToolUse hints and `✨ Done` for Stop. **(v1.5.0+)** General notifications (permission prompt, waiting for input, questions) no longer use a fixed `Claude Code`; they show the session caption instead, first hit wins:
+**(v1.5.3+)** `<name>` is the same for EVERY toast (Done, Tool waiting, permission prompt, waiting for input, questions). First hit wins:
 
-1. `session_name` from the hook input (if Claude Code sends it)
-2. The latest `/rename` title of the session (the last `custom-title` entry in the session transcript, so a later rename wins)
-3. The caption of the [Limit](./Claude-Code-Limit-Plugin) statusline (its per-session cache `/tmp/claude-mb-limit-caption-<session_id>`: summary or first prompt; soft dependency)
-4. The kitty tab title (clean, same source as the last body line)
-5. The tmux session name of the pane
-6. `Claude Code`
+1. The session name set by the user: field `name` of the session file `<config dir>/sessions/<pid>.json`, only when `nameSource` is `user`. A name Claude Code derived on its own never counts. The session transcript (`custom-title`) is not used as a fallback
+2. The kitty tab title (clean, same source as the last body line)
+3. The tmux session name of the session's pane
+4. The short session id: first character of each dash group joined by `-`, plus the last character, e.g. `a1b2c3d4-e5f6-7890-8bcd-0123456789d8` becomes `a-e-7-8-08`
+5. `Claude Code` when no session id is known
 
-Captions longer than 60 characters are cut with `...`. Example: `plugin | cwd: .../marcel/workstation`.
+The session file is read safely (owned regular file, symlinks are not followed, first 256 KiB only, control characters removed). A file naming another session id, or none while the session id is known, is skipped. Every name (user name, kitty label, tmux label) has all control characters removed and is cut to 20 characters (no `...`). Example: `alice-task | cwd: .../marcel/workstation`.
+
+Older versions used a fixed `Tool waiting` / `✨ Done` text, and **(v1.5.0+)** the `session_name` of the hook input, the `/rename` title, the Limit statusline caption, kitty and tmux for general notifications only. The `session_name` hook field and the Limit statusline caption are no longer used (the caption could be a name Claude Code derived on its own).
 
 ### First body line: git repo
 
@@ -143,7 +144,7 @@ Limit and credo are optional (soft dependencies). If no repo resolves, the line 
 
 `tmux: <session> | kitty: <tab title>`, set off by an empty line, containing only the parts that exist (`tmux: workspace`, `kitty: workspace`, or both). Outside tmux and kitty the line is omitted.
 
-- **tmux:** the session name of the pane Claude Code runs in (`tmux display-message -t "$TMUX_PANE"`), not the most recently used client
+- **tmux:** the session name of the pane Claude Code runs in (`tmux display-message -t "$TMUX_PANE"`), not the most recently used client. **(v1.5.3+)** For sessions hosted by the Claude Code background daemon, or when `TMUX_PANE` is missing in the hook environment, the pane is taken from the client terminal process (`claude daemon run` is found in the process ancestry; its parent, else the process named by its `--spawned-by` link, must be a Claude client of the same user; only `TMUX` and `TMUX_PANE` are read from its environment and both are validated). A client that cannot be verified is ignored and the tmux part is omitted. The same pane is used for the title fallback
 - **kitty:** the tab title without the indicator prefixes (`[ai...]`, `[ask]`, `[fin]`). Source order:
   1. The clean title saved by the [Kitty Tab Indicator](#kitty-tab-indicator) (only when the indicator is enabled)
   2. Fallback (indicator disabled or no saved title yet): the real title of the tab containing this window, read via `kitty @ ls` (needs the kitty socket, see [Requirements](#requirements-1)); indicator prefixes are stripped
