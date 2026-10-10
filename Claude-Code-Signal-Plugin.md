@@ -31,7 +31,7 @@ Works great with `claude --dangerously-skip-permissions` for autonomous workflow
 
 ### WSL2 (Windows 10/11)
 - `jq` - JSON processor (install: `sudo apt install jq`)
-- `powershell.exe` - For Windows toast notifications and sounds (available by default in WSL)
+- `powershell.exe` - For Windows toast notifications and sounds. It does not have to be on `PATH` **(v1.5.4+)**: signal also finds it below the Windows drive mounts (see [Delivery and Preflight](#delivery-and-preflight-v154))
 - Optional: [BurntToast](https://github.com/Windos/BurntToast) PowerShell module for better notifications
 
 ## Installation
@@ -64,6 +64,9 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_NOTIFY_SOUND_ATTENTION` | `0.25` | Attention sound volume (0-1, 0 = off) |
 | `CLAUDE_MB_NOTIFY_SUBAGENT_TOOLS` | `true` | "Tool waiting" hints for subagent tool calls (true/false, `false` silences them) |
 | `CLAUDE_MB_NOTIFY_BYPASS_TOOLS` | `false` | "Tool waiting" hints in bypass permissions mode (true/false, `true` shows them anyway) |
+| `CLAUDE_MB_NOTIFY_TOAST` | `true` | **(v1.5.4+)** Toasts and desktop notifications (true/false; `off`, `no`, `0`, `disabled` also count as false, any case, surrounding spaces ignored). `false` skips every attempt and the preflight; sounds are unaffected |
+| `CLAUDE_MB_SIGNAL_STATE_DIR` | `${XDG_STATE_HOME:-$HOME/.local/state}/claude-mb-signal` | **(v1.5.4+)** State dir for the cached `powershell.exe` path, `signal.log` and the once-a-day markers (mode 0700, owner-checked; below `$HOME` every level must be a real directory owned by you and not world-writable (unless sticky) and group-writable only for one of your own groups (default umask 002), no symlink below the anchor; files in it are never written through a symlink) |
+| `CLAUDE_MB_SIGNAL_PS_TIMEOUT` | `20` | **(v1.5.4+)** Seconds before a `powershell.exe` toast/sound run is killed |
 | `CLAUDE_MB_KITTY_TAB` | `true` | Kitty tab title indicator (true/false) |
 
 ### Sound Volume
@@ -161,6 +164,47 @@ GNOME Shell (46 and older) replaces every `\n` in a notification body with a spa
 
 Tested alternatives that do not work on GNOME 46: `<br>` / `<br/>` (only `<b>`, `<i>`, `<u>` markup is allowed, other tags are shown as text); Unicode U+2028 / U+2029 break lines but show a box glyph in the collapsed view.
 
+## Delivery and Preflight (v1.5.4+)
+
+Before this release signal called `powershell.exe` bare and swallowed every error, so on a WSL where `powershell.exe` is not on `PATH` the toasts silently never appeared.
+
+### Finding powershell.exe (WSL2)
+
+1. `powershell.exe` on `PATH`
+2. The path cached in the state dir (`powershell-path`), used only while it is still an absolute, executable file named `powershell.exe`
+3. A scan of `/proc/mounts` for Windows drive mounts (type `9p` or `drvfs` with `path=<Letter>:` in the options or a `<Letter>:` device) and `Windows/System32/WindowsPowerShell/v1.0/powershell.exe` below each of them. The WSL `drivers` mount has no drive letter and is skipped. No drive letter or mount point is hardcoded
+
+When nothing is found, toasts and sounds are skipped and one warning per day goes to stderr and `signal.log` in the state dir.
+
+### Exit codes and warnings
+
+- `powershell.exe` runs happen in the background (detached, stdin `/dev/null`) and are killed after `CLAUDE_MB_SIGNAL_PS_TIMEOUT` seconds (default 20); a non-zero exit code is logged and reported once a day by the next notification
+- The PowerShell script is passed with `-EncodedCommand` (UTF-16LE base64), never as a multi-line argv string. The toast tag (session id) is restricted to `[A-Za-z0-9-]` before it reaches the script, and title and body are flattened to one line each
+- On Linux, a gdbus `Notify` call that returns exit code 0 counts as delivered even when the reply cannot be parsed (no duplicate via `notify-send`)
+- On Linux the gdbus `Notify` call is checked, then `notify-send` is tried; when both are missing or fail, one warning per day is emitted
+- Hooks never wait for any of this and keep their timeouts
+
+### Toast switch
+
+`CLAUDE_MB_NOTIFY_TOAST=false` turns off every toast and desktop notification attempt (also the toast-history cleanup at session start and the preflight). Sounds keep working.
+
+### Preflight
+
+At session start, at most once a day and only with the toast switch on, signal checks that a toast can show up at all:
+
+- **WSL2:** read-only registry reads through `powershell.exe` under `HKCU:\Software\Microsoft\Windows\CurrentVersion`: `PushNotifications` `ToastEnabled`, `Notifications\Settings` `NOC_GLOBAL_SETTING_TOASTS_ENABLED` and the per-app key of the toast sender (`Notifications\Settings\{1AC14E77-...}\WindowsPowerShell\v1.0\powershell.exe`, value `Enabled`). A value of `0` means disabled, an absent value means enabled. Focus Assist is not checked. The script is passed to `powershell.exe` with `-EncodedCommand` (one single-line argument). A cold `powershell.exe` start can take longer than the 5 second SessionStart timeout, so the read runs detached in the background (stdin `/dev/null`, killed after `CLAUDE_MB_SIGNAL_PREFLIGHT_TIMEOUT` seconds, default 20) and writes its result to the state dir; the NEXT session start reports it. The daily stamp is only set once a usable result was reported. A failed read (no output, killed by the timeout) or a `powershell.exe` that cannot be found leaves a short-lived marker (the latter is logged and mentioned once a day), the next session retries but at most once per hour
+- **Native Linux:** only whether `gdbus` or `notify-send` exists; `powershell.exe` is never used
+- If toasts look disabled, `powershell.exe` cannot be found or no Linux tool exists, signal adds one short line to the session context. Claude then tells you once and asks whether it should open `ms-settings:notifications`; it only runs `open-settings` after you said yes, never on its own. Nothing is ever changed automatically. To enable toasts yourself: Settings > System > Notifications > "Get notifications from apps and other senders" = On (German: "Benachrichtigungen von Apps und anderen Absendern abrufen" = Ein)
+- No other fallback (such as a push service) is used
+
+Commands (replace `<plugin>` with the plugin directory):
+
+| Command | Effect |
+|---------|--------|
+| `bash <plugin>/scripts/toast-preflight.sh decline` | No further hints (marker `preflight-declined` in the state dir) |
+| `bash <plugin>/scripts/toast-preflight.sh reset` | Removes the decline, the daily stamp, the probe state (result, failure and pending markers) and the warning markers, so hints and warnings come back |
+| `bash <plugin>/scripts/toast-preflight.sh open-settings` | Opens the Windows notification settings (WSL2 only, changes nothing) |
+
 ## Kitty Tab Indicator
 
 When running Claude Code inside the [kitty terminal](https://sw.kovidgoyal.net/kitty/), the plugin can mark the tab title with a prefix so you can see at a glance which tab has an active session -- even when you have many tabs open.
@@ -221,7 +265,10 @@ The indicator also works inside tmux sessions running in kitty. The plugin detec
 - If falling back to notify-send, stacking may occur
 
 ### WSL: No notifications appearing
-- Verify `powershell.exe` is accessible from WSL: `which powershell.exe`
+- **(v1.5.4+)** `powershell.exe` does not need to be on `PATH`, signal finds it below the Windows drive mounts. Look at `signal.log` in the state dir (default `~/.local/state/claude-mb-signal/`) for "powershell.exe not found" or failed runs with their exit code
+- Check that `CLAUDE_MB_NOTIFY_TOAST` is not set to `false`
+- If the session context mentions that toasts look disabled, switch them on in the Windows notification settings (see [Preflight](#preflight)); to stop the hint run `toast-preflight.sh decline`
+- Verify `powershell.exe` is accessible from WSL: `which powershell.exe` (older versions needed it on `PATH`)
 - Install BurntToast for better notifications: `powershell.exe -c "Install-Module -Name BurntToast -Scope CurrentUser"`
 - Check Windows notification settings (Settings > System > Notifications)
 
