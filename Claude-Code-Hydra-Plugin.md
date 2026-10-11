@@ -256,6 +256,16 @@ Symlinks also work on WSL with the repo on an NTFS drive (`/mnt/c`): WSL creates
 
 credo ships the same logic as `credo-worktree-setup.sh` for its native flow. With credo and `[x] use Hydra for 2+ independent tasks`, credo uses hydra's flow for parallel code tracks automatically.
 
+## Worktree Guard
+
+While hydra is installed, a PreToolUse hook keeps worktree creation on hydra's flow. It is active while the `Hydra` checkbox `use Hydra for 2+ independent tasks` in DOGMA-PERMISSIONS.md is on. A missing checkbox or file counts as on; `[ ]` or `[0]` switch the guard off, `[?]` (ask) lets the calls through.
+
+- The Agent (or Task) tool with `isolation: "worktree"` is denied.
+- `EnterWorktree` without a `path` is denied. With a `path` it enters an existing worktree and is allowed.
+- `git worktree add` is denied unless the destination is `../<repo>-worktrees/<name>` next to the main checkout. Shell variables and globs in the destination are denied; write the path literally.
+
+The guard does not depend on the number of tracks: a single isolated track goes through hydra as well, not only 2+ parallel tasks. The deny message names the flow to use (`/hydra:create <name>`). The guard fails open (an internal error allows the call), needs python3 and makes no network calls.
+
 ## Best Practices
 
 1. **One feature per worktree** - Keep worktrees focused

@@ -754,10 +754,12 @@ BLOCKS bash commands, file reads, AND code searches that could expose tokens/cre
   - Anthropic keys (`sk-ant-...`)
   - AWS keys (`AKIA...`)
   - Embedded URL tokens (`x-access-token:...@`)
-  - Private keys (`-----BEGIN PRIVATE KEY-----`)
+  - Private keys: a `-----BEGIN ... PRIVATE KEY-----` line followed by the key body (a lone header line in docs or code is not a key)
 
 **Safe alternatives:**
 - Use `git remote` (without `-v`) to list remote names
+- Use `scripts/git-scope.sh` for the owner/repo scope check: it prints only `<host>/<owner>/<repo>`, never the URL or credentials (the block message names its full path)
+- `scripts/git-remote-safe.sh url` prints the remote URL without userinfo (no `user:token@`)
 - Use `[ -n "$VAR" ]` to check if a variable is set without exposing its value
 - Check credential file existence with `[ -f ~/.netrc ]`
 
