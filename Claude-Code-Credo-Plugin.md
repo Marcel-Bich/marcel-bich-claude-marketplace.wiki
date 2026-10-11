@@ -38,7 +38,7 @@ After installing, run `/credo:setup` to initialize a project and, optionally, pr
 | Command | Description |
 |---------|-------------|
 | `/credo:psalm` | Interactive guide to available topics and workflows |
-| `/credo:setup` | Interactive setup wizard: install plugins, sync instructions, init project, detect tmux and help install it (strongly recommended) |
+| `/credo:setup` | Interactive setup wizard: install plugins, sync instructions, init project, choose a model preset, detect tmux and help install it (strongly recommended) |
 | `/credo:migrate` | Migrate an existing repo into the `.credo/` structure (one-time onboarding) |
 | `/credo:project` | Pin which repo credo targets (hub-aware), or show the resolved target |
 | `/credo:session-init` | Load the main-agent delegation-first workflow instructions |
@@ -178,7 +178,7 @@ The lifecycle, moving the file with `scripts/credo-item-move.sh`:
 1. **clarify** (`items/1_todo/1_clarify/`) - requirement captured verbatim, success criteria drafted.
 2. **go** (`items/1_todo/2_go/`) - GO given; ready to build. A human-owned item (from the user's own words; `clarify_owner: human` or missing) gets its GO only from the user - the move helper refuses it otherwise. An agent-owned item (`clarify_owner: agent`, `parent: <id>` - slices, follow-ups, build questions, audit findings) may get an agent GO under the agent decision rule (see below). On entry an item becomes agent-owned (go=go: never self-demoted for size, UI, or "not sure it is verifiable"). A stale-looking body is likewise never a reason to self-skip or demote a `2_go` item (body-freshness invariant). The one sanctioned way back is the **Named-Decision-Test**: a genuine user-only decision surfacing mid-build sends the item to `1_clarify` marked URGENT - never "too big / too hard".
 3. **blocked** (`items/1_todo/3_blocked/`) - GO'd but hard-blocked by another, unbuilt credo item (structured `blocked_by`/`blocks` relations). A deterministic sweep (`credo-unblock-sweep.sh`, run on every move into `2_done`/`3_verified` and at every SessionStart) returns the item to its origin - the `unblock_to` target, `go` or `clarify`, recorded when it was blocked (legacy items without the field default to `go`) - once every blocker is in `2_done` or `3_verified`; `4_archived` does not count as delivered. Items whose blocker is not heading toward done (blocker still in `1_clarify`, archived, or itself blocked) are surfaced as a nudge, never auto-moved. Distinct from `parked/hold`, which is for an external dependency. "Too big / too hard" is never a block.
-4. **done** (`items/2_done/`) - built and wired, and the Definition of Done gate has passed. A move to done (or verified / archived) also cleans up merged and clean worktrees per DOGMA-PERMISSIONS (see "Parallel work: worktrees").
+4. **done** (`items/2_done/`) - built and wired, and the Definition of Done gate has passed. A move to done (or verified / archived) also cleans up merged and clean worktrees per DOGMA-PERMISSIONS (see "Worktrees for every code track").
 5. **verified** (`items/3_verified/`) - human-authorized. The agent never self-verifies, but may perform the mechanical move on your explicit instruction (`credo-item-move.sh <id> verified --user-authorized`). Raw `mv`/`git mv` of item files is blocked and redirected to the move helper.
 
 Parked work lives under `items/parked/{hold,future}`; abandoned work under `items/4_archived/`.
@@ -188,7 +188,7 @@ Parked work lives under `items/parked/{hold,future}`; abandoned work under `item
 The default intention is to build everything as well as at all possible; how much work it is never counts against an item (feasible = GO). Who decides depends on the optional frontmatter `clarify_owner` (missing = `human`, fail-safe):
 
 - **Human-owned items** (`clarify_owner: human` or missing) are always clarified with the user. The agent recommends (Recommended option first) and the user decides; only the user gives the GO. `credo-item-move.sh go` refuses such an item unless its History carries a `(GO: <user quote>)` line or the main agent passes `--user-authorized` on the user's explicit GO, from every source folder.
-- **Agent-owned items** (`clarify_owner: agent`, items created by an agent with `parent: <id>`, and everything in `2_go`): Uncritical questions are decided by the plan agent, or, when no plan agent peer is known, by the executing agent in a temporary pseudo plan role. The rule: SOTA (the best solution known today), else best effort, else note it for the user. An agent-owned clarify item may move to `2_go` with a logged `(GO: agent per SOTA rule, <reason>)` line. A child item (`parent:`) gets an agent GO only while its parent is GO'd, and the gate counts an item as agent-owned only when its origin is recorded (the owner flip written by the move helper, or creation as an agent item). Every decision is logged in the item History and named in the next reply or report, so the user can veto it.
+- **Agent-owned items** (`clarify_owner: agent`, items created by an agent with `parent: <id>`, and everything in `2_go`): Uncritical questions are decided by the plan agent, or, when no plan agent peer is known, by the executing agent in a temporary pseudo plan role, under the decision rule of the active model preset (its `mainagent-prompt`, see Model presets). An agent-owned clarify item may move to `2_go` with a logged `(GO: agent decision, <reason>)` line; the older `(GO: agent per SOTA rule, <reason>)` marker is still accepted. A child item (`parent:`) gets an agent GO only while its parent is GO'd, and the gate counts an item as agent-owned only when its origin is recorded (the owner flip written by the move helper, or creation as an agent item). Every decision is logged in the item History and named in the next reply or report, so the user can veto it.
 - **Always the user's call, also on agent-owned items:** anything infeasible or really not good, the user's taste or preference, deleting user data, installs, money, the hard safety rules, and any answer that would change or narrow the verbatim requirement.
 - **By mode:** interactive modes decide the uncritical questions and ask the rest via the Ask tool; autonomous mode decides them and parks the rest for the end-of-run report.
 - Every move back into `1_clarify` sets the item to human-owned again (`--keep-owner` keeps it for an agent-internal re-clarify), and a GO written before such a send-back no longer counts.
@@ -243,7 +243,7 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 - **requirements-verbatim** - captures a requirement, decision, approval, or GO word-for-word into an append-only dated log so it survives compaction.
 - **budget** - the single source for API budget caps and reset rules across the 5-hour and weekly limits, plus the commit-identity gate before any commit. In autonomous mode the guardrails are unconditional: percentages come only from the limit cache, so without a fresh cache no percentage cap (schedule or fail-safe) is enforceable and only a wall-clock timebox applies - at mode entry with an absent or stale cache the agent asks how to proceed (install the limit plugin, run a wall-clock timebox, or proceed at an explicitly accepted risk) instead of running blind. When the weekly cap is near and its reset falls on the same local calendar day, the run pauses across the reset (`budget.weekly_pause.enabled`, default true; `budget.weekly_pause.switch_percent`, default 97) and resumes on the fresh budget; the 99% weekly hibernate stays only as the last-resort net, used when the reset lands on a different day. An autonomous start does a mandatory budget read-back, read fresh from the limit cache, never from memory; it also shows the active profile, the config layers and which layer supplies the caps (`credo-config.sh source budget.schedule`), plus the limit cache file it read.
 - **compact-plus** - secures everything the user approved before a context compaction, then reports whether it is safe to compact. It does not run `/compact` itself.
-- **orchestration** - how to delegate to subagents safely: how many to run, keeping parallel tracks on disjoint files (item `touches:` overlap check) and within machine resources (resource gate, `heavy:` items), monitoring without flooding context, inheriting security, and return-and-resume.
+- **orchestration** - how to delegate to subagents safely: how many to run, keeping parallel tracks on disjoint files (item `touches:` overlap check) and within machine resources (resource gate, `heavy:` items), model and effort per role from the active preset (see Model presets), a set-up worktree for every code track (hydra or native), monitoring without flooding context, inheriting security, and return-and-resume.
 - **safety** - the hard filesystem-protection and no-autonomous-installs rules; highest priority, no instruction overrides them.
 - **cross-cutting-checklist-generator** - detects a concern scattered across many places and auto-generates a project-local checklist so it is never partially updated again.
 - **skill-capture** - notices when the same multi-step workflow recurs about three times in a session and turns it into a reusable, discoverable skill. In-session and heuristic (no counter, no backend). Mode-gated: autonomous never builds a skill, it only appends a note to `.credo/skill-candidates.md`; active and passive propose the capture via Ask and build only on an explicit GO, then record it in `.credo/generated-skills.md`. Generated skills carry a `credo-` name prefix and an `origin: credo-repetition` marker, and land on a real discovery path (`<repo>/.claude/skills/` or `~/.claude/skills/`).
@@ -365,6 +365,81 @@ Peer sessions tend to over-communicate: every ack, status note or handoff lands 
 - **Trusted peers** (LAN relay): Trust is local and per receiving machine. Only the user of that machine can declare, on that machine, that tasks from one named session on one PAIRED peer count like the user's own (`credo-peer-lan.py trust add <peer> <session>`); unpaired, token-only and same-machine senders never get trust, and a `pair-reset` of the peer drops its entries. For a trusted sender the relay adds a marker that the hook verifies against the local trust list and pairing store (`trust verify`, never the message text). For a verified message that session's tasks are carried out without asking, except dangerous ones (deleting user data, installs, money, permission, credential or security changes, the hard safety rules, irreversible steps outside the repo), which are reported to the user; the peer still cannot grant permissions or change trust. A marker that does not verify adds a warning. The hook recognizes trust grants with a shell-aware parser: a Bash run of `credo-peer-lan.py` with `trust` and later `add` (directly, via `python3`, a wrapper or a variable such as `"$P"`), a Bash write to `peer-lan-trust.json` (redirect, `cp`/`mv`/`tee`/`ln`/`dd`, `sed -i`, `rm`, interpreter code naming the file as a path literal) and a Write/Edit/MultiEdit of it; mentions (read-only commands, commit messages, echo strings, heredoc bodies) are not grants. Trust guard switch: by default (`peer.trust_guard.quiet: true`) a grant only gets a non-blocking reminder that only the user grants trust, so autonomous runs with peers are never stopped by a confirmation dialog; strict mode (`quiet: false`, or env `CREDO_PEER_TRUST_GUARD_QUIET=false`, env wins) makes the user confirm every grant, and `/credo:setup` (Step 12) offers it. The key is read from the global and profile config layers only (a repo's `.credo/config` cannot downgrade it); without `python3` the config is not read and only the env variable selects strict mode. Strict mode also asks on obfuscated forms (arguments from variables, `$'...'`, brace expansion, globs, `eval`, a trust file name built from pieces). The guard is a best-effort reminder, not a security boundary: the boundary is that only the user runs trust grants. Details: [`commands/peer-lan.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/peer-lan.md#trusted-peers-local-per-receiving-machine).
 - **Disable** with `CREDO_PEER_ETIQUETTE=0`.
 
+## Model presets
+
+credo picks the model and effort for each subagent from a preset. The main model stays your own choice (`/model`, `/effort`); a preset only recommends one for the main agent.
+
+### Built-in presets
+
+Three presets ship as a builtin layer (`templates/presets.default.yaml`). Print any of them in full with `scripts/credo-preset.sh show <name>`. Haiku is `claude-haiku-5-5`, Opus is `claude-opus-5-5`.
+
+| Role | quality | balanced (default) | budget |
+| --- | --- | --- | --- |
+| main agent (recommendation only) | Opus, medium | Opus, medium | Haiku, xhigh |
+| explore | Haiku, xhigh | Haiku, low | Haiku, low |
+| build | Opus, medium | Haiku, xhigh | Haiku, xhigh |
+| review | Opus, medium | Haiku, xhigh | Haiku, xhigh |
+| hard | Opus, medium | Haiku, xhigh (2 attempts), then Opus, medium (5 attempts), then back-to-human | Haiku, xhigh (3 attempts), then Opus, medium (1 attempt), then back-to-human |
+
+Roles without `attempts` run until done (no attempt cap, see Stages). The roles are `explore` (locates code), `build` (implements a `2_go` item), `review` (reviews built work) and `hard` (a build the main agent judges difficult).
+
+### Selecting a preset
+
+- `preset: <name>` in the credo config. It is read through the normal config cascade, so the project `.credo/config` overrides the global `~/.claude/credo/config`. Unset means `balanced`.
+- Custom presets go under `presets:` in a config layer, with the same schema. A preset defined under `presets:` replaces a same-named preset of a lower layer as a whole, with no per-key merge, so a missing prompt key stays missing.
+
+```yaml
+preset: my-mix
+presets:
+  my-mix:
+    mainagent: {model: claude-opus-5-5, effort: medium}
+    explore: {model: claude-haiku-5-5, effort: low}
+    build: {model: claude-sonnet-5-5, effort: medium, attempts: 3}
+    review: {model: claude-opus-5-5, effort: medium}
+    hard:
+      - {model: claude-opus-5-5, effort: medium, attempts: 2}
+      - back-to-human
+```
+
+### Stages
+
+A role is one stage, or a list of stages that may end with `back-to-human`.
+
+- `model` - `claude-haiku-5-5`, `claude-opus-5-5` or `claude-sonnet-5-5`. The helper rejects other ids. The Agent tool alias is haiku, opus or sonnet.
+- `effort` - low, medium, high, xhigh or max.
+- `attempts` - a positive integer, or `until-done`, which is the default for a stage without `attempts`. `until-done` has no attempt cap. The budget caps stop it, and the same failure twice without progress hands the item back. Only the last stage may be `until-done`.
+- `subagent-prompt` - optional, see Prompts.
+
+A failed attempt (red tests, a red done-gate, an audit FAIL, or a subagent that reports itself stuck) is retried with its findings. When a stage has used up its attempts, the next stage takes over. `back-to-human` moves the item to `1_clarify` with a `> URGENT:` note and sends an ntfy push; an autonomous run continues with other items, an attended session asks the user.
+
+### Prompts
+
+- `universal-prompt` - every agent, main agent and subagents.
+- `mainagent-prompt` - the main agent only. It holds the decision rule for agent-owned open questions. The built-in ones give three steps in order. First, the best solution known today. Second, best effort. Third, note it and present it to the user later.
+- `subagent-prompt` - per stage, added to the brief of every subagent spawned for that stage.
+
+A missing key adds nothing; there is no hidden default text.
+
+### Delivery
+
+- **Main agent** - the SessionStart hook adds the universal-prompt and the mainagent-prompt to every start of an active credo session, including the start after a compaction. `/credo:session-active` and `/credo:session-init` apply it once mid-session.
+- **Subagents** - the SubagentStart hook receives neither the role nor the preset. The main agent therefore passes the stage's `alias` as the Agent tool's `model`, passes its `effort`, and appends the printed `prompt` block (universal-prompt plus the stage's subagent-prompt) verbatim to the Agent prompt. A builder that may decide agent-owned questions also gets the mainagent-prompt in its brief.
+
+### Helper
+
+`scripts/credo-preset.sh` is read-only.
+
+- `stage <role> [attempt]` prints the alias, effort, the prompt block, the action (`spawn` or `back-to-human`) and the next step after a failure (`retry`, `next-stage` or `back-to-human`). `--field <name>` prints one value.
+- `mainagent [--field prompt]`, `show [name]`, `list` and `active` cover the rest.
+
+### Invalid config
+
+An invalid role (unknown model id, invalid effort or attempts, `until-done` or `back-to-human` in the wrong place, or a missing role) prints a warning on stderr, and only that role falls back to the built-in `balanced` definition. An unknown preset name warns and falls back to `balanced`. A role name other than the four is ignored with a warning.
+
+### Setup
+
+`/credo:setup` (step 2d) offers the three built-in presets or a custom one and writes `preset:` into the global or project config. `/credo:session-init` hints when the main model differs from the recommendation.
+
 ## Parallel work: touches and resource gate
 
 Parallel subagents are wanted; there is no fixed cap on code tracks. They are limited only by file overlap and machine resources.
@@ -381,12 +456,13 @@ Config keys (builtin defaults):
 | `resources.min_free_ram_gb` | `4` | wait when less RAM is available (GB) |
 | `resources.max_load_per_cpu` | `1.0` | wait when the 1-minute load per CPU is higher |
 
-## Parallel work: worktrees (setup and cleanup)
+## Worktrees for every code track (setup and cleanup)
 
-Parallel code tracks work in git worktrees. Everything here runs automatically - the user never has to run a command.
+Every code track works in a git worktree, also a single isolated build track, not only parallel ones. Everything here runs automatically - the user never has to run a command.
 
 - **Which flow** - `scripts/credo-worktree-flow.sh [--json] [dir]` prints `flow=hydra|ask|native` plus the `setup=` script. It reads the DOGMA-PERMISSIONS checkbox `use Hydra for 2+ independent tasks` (`### Hydra` subsection) (stable id `§xw1i`) through `scripts/credo-dogma-mode.sh [--id <id>] <subsection> <pattern> [dir]`, a tiny reader that works without dogma (matches the `(§xxxx)` id first, anywhere in `<permissions>`, so reworded or moved lines still count; only without an id line the subsection + text pattern; prints `auto|ask|deny|missing`; when the worktree has no DOGMA-PERMISSIONS.md it reads the main worktree's; it picks the file like dogma - `dir` as the target, else the credo pinned project, else the current folder - and takes every setting that file does not define from the session folder's file (the folder the session was started in, recorded per session by the `credo-session-dir-record.sh` SessionStart hook so it is still found after a `cd <project> && ...`; without a record `$PWD`) unless the file says `- [ ] (§r3nx) inherit permissions`, see the dogma page "Which DOGMA-PERMISSIONS.md applies (and inheritance)"). `[x]`, no checkbox or no file (default on) with hydra installed = hydra's create flow automatically; `[?]` = ask the user once per batch (never in autonomous mode: native); `[ ]` or no hydra = native `git worktree add`.
-- **Setup** - a fresh worktree only has versioned files, so rules and items are missing. Right after every `git worktree add`, `scripts/credo-worktree-setup.sh <worktree> [main-checkout]` (or hydra's identical `worktree-setup.sh`) links (relative symlinks) or copies the excluded files: the "Worktree files" list of DOGMA-PERMISSIONS.md (`link:` / `copy:` entries, read through dogma's `worktree-files.sh`), else the default - CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md and everything unversioned under `.credo/`, each only if it exists. Only ignored paths are linked or copied: an untracked path that is not ignored in the main checkout (e.g. a new uncommitted item file) is skipped with `skipped <path> (untracked, not ignored - read it in the main checkout)`, because a `git add -A` in the worktree would commit the link and a merge would put it into main; builders read it in the main checkout, and it is never added to the shared `.git/info/exclude`. Directories with tracked files (or not-ignored ones holding ignored entries) are recursed into and only untracked, ignored entries are linked; versioned paths are skipped with a warning; existing paths are never overwritten. A linked directory ignored only by a `dir/` pattern gets an anchored `/dir` line in the shared `.git/info/exclude` (a `dir/` pattern does not match a symlink). When the harness created the worktree (Agent tool `isolation: worktree`), the builder runs the setup on its own worktree first.
+- **Hard rule** - under `flow=hydra` the Agent tool's built-in `isolation: "worktree"` is never used, and a bare `git worktree add` without the setup script is never run - always hydra's create flow plus its setup. Under `flow=native` every `git worktree add` is followed by the setup script.
+- **Setup** - a fresh worktree only has versioned files, so rules and items are missing. Right after every `git worktree add`, `scripts/credo-worktree-setup.sh <worktree> [main-checkout]` (or hydra's identical `worktree-setup.sh`) links (relative symlinks) or copies the excluded files: the "Worktree files" list of DOGMA-PERMISSIONS.md (`link:` / `copy:` entries, read through dogma's `worktree-files.sh`), else the default - CLAUDE.md, CLAUDE/, GUIDES/, DOGMA-PERMISSIONS.md and everything unversioned under `.credo/`, each only if it exists. Only ignored paths are linked or copied: an untracked path that is not ignored in the main checkout (e.g. a new uncommitted item file) is skipped with `skipped <path> (untracked, not ignored - read it in the main checkout)`, because a `git add -A` in the worktree would commit the link and a merge would put it into main; builders read it in the main checkout, and it is never added to the shared `.git/info/exclude`. Directories with tracked files (or not-ignored ones holding ignored entries) are recursed into and only untracked, ignored entries are linked; versioned paths are skipped with a warning; existing paths are never overwritten. A linked directory ignored only by a `dir/` pattern gets an anchored `/dir` line in the shared `.git/info/exclude` (a `dir/` pattern does not match a symlink). Under `flow=native` only, a harness-created worktree (Agent tool `isolation: worktree`) is allowed; the builder then runs the setup on its own worktree root first.
 - **Main checkout in the brief** - the setup prints `main=<main checkout>`. Every worktree builder brief names that absolute path: when something important is missing in the worktree (neither checked out, linked nor copied), the builder looks it up read-only in the main checkout, never writes, commits or runs state-changing git commands there, and mentions in its report what should be added to the worktree files list.
 - **Cleanup at item close** - every move to done, verified or archived (`credo-item-move.sh`) runs `scripts/credo-worktree-cleanup.sh [--dry-run] [--json] [--base <branch>] [--fresh-hours N] [dir]` per the checkbox `clean up merged worktrees automatically` (stable id `§36ch`): `[x]` remove without asking (user-authorized by the setting), `[?]` or no checkbox list the candidates and ask, `[ ]` never. Only worktrees whose branch is fully merged into the main branch (the one checked out in the main worktree) and that have no changes to tracked files are removed - untracked scratch and the setup links go with them - via `git worktree remove --force` (symlinks are unlinked, never followed) and `git branch -d`. The main worktree, the current one, locked, unmerged and dirty worktrees are kept and reported with the reason; a never-committed worktree is kept while younger than 24h or holding untracked files (an agent may be starting in it). Every run covers all worktrees of the repo, so the first one sweeps the backlog. A cleanup error never fails the move.
 
