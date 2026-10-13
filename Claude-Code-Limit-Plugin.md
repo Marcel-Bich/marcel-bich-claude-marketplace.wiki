@@ -20,7 +20,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 - **CWD Display** - Current working directory
 - **Git Info** - Worktree, changes (+X,-Y) with colors (green/red), and branch, prefixed with `git: <parent>/<repo>` showing the resolved target repo (follows the agent into whatever repo it last worked in, even from a non-git hub directory)
 - **Context Metrics** - Used tokens, tokens left, context max, context left %
-- **Token Metrics** - Session sums (main agent + its subagents) from the ledger: Input (incl. cache writes), Output, Cached (cache reads), User Tokens; falls back to `LastReq` (last request) when the ledger is unreadable
+- **Token Metrics** - Session sums (main agent + its subagents) from the ledger: Input (incl. cache writes), Output, Cached (cache reads), Work Tokens; falls back to `LastReq` (last request) when the ledger is unreadable
 - **Session Info** - Session duration, API duration, session cost
 - **Smart Display** - Only shows limits that are available/relevant
 - **Cross-Platform** - Works on Linux, macOS, and WSL2
@@ -38,7 +38,7 @@ Unlike tools that estimate usage from local logs, this plugin fetches the real u
 cwd: /home/user/projects/my-app
 git: projects/my-app
 [wt] main (+15,-3)⎇ feature-branch
-Tokens  -> Input: 8         Output: 308       Cached: 105.8k   User Tokens: 316
+Tokens  -> Input: 8         Output: 308       Cached: 105.8k   Work Tokens: 316
 Context -> UsedT: 966.2k   TkLeft: 48.3%     CtxMax: 60.4%     ContextLeft: 80.0%
 Session -> Sessn: 27h4m    APIuse: 1h14m    SnCost: $2.50
 -
@@ -64,7 +64,7 @@ With high utilization (colored in terminal):
 cwd: /home/user/projects/my-app
 git: projects/my-app
 [wt] main (+0,-0)⎇ main
-Tokens  -> Input: 10        Output: 3         Cached: 99.7k    User Tokens: 13
+Tokens  -> Input: 10        Output: 3         Cached: 99.7k    Work Tokens: 13
 Context -> UsedT: 99.7k    TkLeft: 49.9%     CtxMax: 62.3%     ContextLeft: 80.0%
 Session -> Sessn: 5m    APIuse: 2m    SnCost: $0.12
 -
@@ -287,7 +287,7 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_CWD` | `true` | Show current working directory |
 | `CLAUDE_MB_LIMIT_GIT` | `true` | Show git info (worktree, changes, branch) |
 | `CLAUDE_MB_LIMIT_CTX` | `true` | Show context metrics (UsedT, TkLeft, CtxMax, ContextLeft) |
-| `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (Input, Output, Cached, User Tokens) |
+| `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (Input, Output, Cached, Work Tokens) |
 | `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Sessn, APIuse, SnCost) |
 | `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
 | `CLAUDE_MB_LIMIT_CAPTION` | `true` | Show session caption (from /rename, summary, or first prompt) |
