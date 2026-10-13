@@ -441,9 +441,9 @@ Highscore tracking solves this elegantly:
 ### Output with Highscore Enabled
 
 ```
-5h all [==--------]  14% reset: 2026-01-08 22:00 [AvgPeak:41.3%] [Avg:6.2%/h]
+5h all [==--------]  14% reset: 2026-01-08 22:00 [AvgPeak: 41.3%] [Avg:  6.2%/h]
 5h all [=====-----] ~50% reset: 2026-01-08 22:00 [Highest:7.5M/15.2M] [Est100%:9.8M] (my-desktop)
-7d all [----------]   3% reset: 2026-01-09 20:00 [AvgPeak:57.8%] [Avg:7.9%/d]
+7d all [----------]   3% reset: 2026-01-09 20:00 [AvgPeak: 57.8%] [Avg:  7.9%/d]
 7d all [=---------]  ~8% reset: 2026-01-09 20:00 [Highest:4.2M/52.3M] [Est100%:~61.0M] (my-desktop)
 ```
 
@@ -610,8 +610,8 @@ The plugin shows averages from the local history on the account-wide limit lines
 ### Output
 
 ```
-5h all [==--------]  14% reset: 2026-01-08 22:00 [AvgPeak:41.3%] [Avg:6.2%/h]
-7d all [----------]   3% reset: 2026-01-09 20:00 [AvgPeak:57.8%] [Avg:7.9%/d]
+5h all [==--------]  14% reset: 2026-01-08 22:00 [AvgPeak: 41.3%] [Avg:  6.2%/h]
+7d all [----------]   3% reset: 2026-01-09 20:00 [AvgPeak: 57.8%] [Avg:  7.9%/d]
 ```
 
 - **`[AvgPeak:X%]`** - Average peak utilization per completed window (over the last 7 days for 5h, over the last 28 days for 7d). The Opus and Sonnet lines show `AvgPeak` only.
