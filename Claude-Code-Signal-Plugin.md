@@ -65,8 +65,9 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_NOTIFY_SUBAGENT_TOOLS` | `true` | "Tool waiting" hints for subagent tool calls (true/false, `false` silences them) |
 | `CLAUDE_MB_NOTIFY_BYPASS_TOOLS` | `false` | "Tool waiting" hints in bypass permissions mode (true/false, `true` shows them anyway) |
 | `CLAUDE_MB_NOTIFY_TOAST` | `true` | **(v1.5.4+)** Toasts and desktop notifications (true/false; `off`, `no`, `0`, `disabled` also count as false, any case, surrounding spaces ignored). `false` skips every attempt and the preflight; sounds are unaffected |
+| `CLAUDE_MB_NOTIFY_TOAST_SECONDS` | `60` | Whole seconds a Windows toast stays on screen before it is hidden (its entry stays in the Action Center, as after a click). `0`, an empty or a non-integer value keeps it until dismissed; surrounding spaces ignored, values above 86400 are capped |
 | `CLAUDE_MB_SIGNAL_STATE_DIR` | `${XDG_STATE_HOME:-$HOME/.local/state}/claude-mb-signal` | **(v1.5.4+)** State dir for the cached `powershell.exe` path, `signal.log` and the once-a-day markers (mode 0700, owner-checked; below `$HOME` every level must be a real directory owned by you and not world-writable (unless sticky) and group-writable only for one of your own groups (default umask 002), no symlink below the anchor; files in it are never written through a symlink) |
-| `CLAUDE_MB_SIGNAL_PS_TIMEOUT` | `20` | **(v1.5.4+)** Seconds before a `powershell.exe` toast/sound run is killed |
+| `CLAUDE_MB_SIGNAL_PS_TIMEOUT` | `20` | **(v1.5.4+)** Seconds before a `powershell.exe` toast/sound run is killed. A toast run that hides its toast also gets the `CLAUDE_MB_NOTIFY_TOAST_SECONDS` wait on top |
 | `CLAUDE_MB_KITTY_TAB` | `true` | Kitty tab title indicator (true/false) |
 
 ### Sound Volume
@@ -178,7 +179,7 @@ When nothing is found, toasts and sounds are skipped and one warning per day goe
 
 ### Exit codes and warnings
 
-- `powershell.exe` runs happen in the background (detached, stdin `/dev/null`) and are killed after `CLAUDE_MB_SIGNAL_PS_TIMEOUT` seconds (default 20); a non-zero exit code is logged and reported once a day by the next notification
+- `powershell.exe` runs happen in the background (detached, stdin `/dev/null`) and are killed after `CLAUDE_MB_SIGNAL_PS_TIMEOUT` seconds (default 20; a toast run that hides its toast gets its wait on top); a non-zero exit code is logged and reported once a day by the next notification
 - The PowerShell script is passed with `-EncodedCommand` (UTF-16LE base64), never as a multi-line argv string. The toast tag (session id) is restricted to `[A-Za-z0-9-]` before it reaches the script, and title and body are flattened to one line each
 - On Linux, a gdbus `Notify` call that returns exit code 0 counts as delivered even when the reply cannot be parsed (no duplicate via `notify-send`)
 - On Linux the gdbus `Notify` call is checked, then `notify-send` is tried; when both are missing or fail, one warning per day is emitted
@@ -187,6 +188,10 @@ When nothing is found, toasts and sounds are skipped and one warning per day goe
 ### Toast switch
 
 `CLAUDE_MB_NOTIFY_TOAST=false` turns off every toast and desktop notification attempt (also the toast-history cleanup at session start and the preflight). Sounds keep working.
+
+### Toast auto-hide
+
+A Windows toast is shown with the `incomingCall` scenario (so the banner still breaks through Focus Assist), which in practice keeps it on screen until the user acts. To hide it by itself, the same PowerShell run waits `CLAUDE_MB_NOTIFY_TOAST_SECONDS` seconds (default 60) after showing it and then hides it through the same notifier. Windows drops a hidden toast from the Action Center as well, so the run adds the same toast back there without a banner: the result matches a click on it. It does so only while the entry is still in the Action Center with the same content, so a toast you deleted, or one replaced by a newer toast of the same session, is left alone. `CLAUDE_MB_NOTIFY_TOAST_SECONDS=0` (or an empty or non-integer value) turns this off, and the toast stays until dismissed. Sounds are not affected.
 
 ### Preflight
 
