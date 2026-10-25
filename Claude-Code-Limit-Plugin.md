@@ -275,10 +275,25 @@ Configure via environment variables in `~/.claude/settings.json`:
 }
 ```
 
+### Layout Presets
+
+`CLAUDE_MB_LIMIT_PRESET` selects the statusline layout (default `professional`):
+
+| Preset | Shows |
+|--------|-------|
+| `professional` (default) | cwd, git, session line (Sessn, APIuse, SnCost, context bar), model line with Device, API 5h and 7d lines with averages, further limits (scoped, Opus, Sonnet, Extra), Session ID and Profile |
+| `casual` | cwd, git, session line with SnCost, Device and context bar, model line without Device, API 5h and 7d lines without averages, further limits only when used, Session ID and Profile |
+| `enthusiast` | Everything, including the Tokens line, the Context line and the local highscore lines with Est100% (the layout before presets existed) |
+
+Unset or unknown values use `professional`. A preset only sets the defaults of the options below; a variable you set yourself still wins. Highscore tracking runs in every preset; only the local highscore lines are hidden. Further limits (scoped, Opus, Sonnet) are shown only from 0.1 % usage.
+
+Upgrading: the default output changed to `professional`. Set `CLAUDE_MB_LIMIT_PRESET=enthusiast` to keep the previous layout.
+
 ### Options
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `CLAUDE_MB_LIMIT_PRESET` | `professional` | Layout preset: `professional`, `casual` or `enthusiast` |
 | `CLAUDE_MB_LIMIT_5H` | `true` | Show 5-hour limit |
 | `CLAUDE_MB_LIMIT_7D` | `true` | Show 7-day limit |
 | `CLAUDE_MB_LIMIT_SONNET` | `true` | Show Sonnet limit (if available) |
@@ -286,8 +301,8 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_MODEL` | `true` | Show model name (colored), Style, LifetimeTotal, and Device |
 | `CLAUDE_MB_LIMIT_CWD` | `true` | Show current working directory |
 | `CLAUDE_MB_LIMIT_GIT` | `true` | Show git info (worktree, changes, branch) |
-| `CLAUDE_MB_LIMIT_CTX` | `true` | Show context metrics (UsedT, TkLeft, CtxMax, ContextLeft) |
-| `CLAUDE_MB_LIMIT_TOKENS` | `true` | Show token metrics (Input, Output, Cached, Work Tokens) |
+| `CLAUDE_MB_LIMIT_CTX` | preset (`true` only in enthusiast) | Show the Context line (UsedT, TkLeft, CtxMax, ContextLeft); `false` also hides the context bar |
+| `CLAUDE_MB_LIMIT_TOKENS` | preset (`true` only in enthusiast) | Show token metrics (Input, Output, Cached, Work Tokens) |
 | `CLAUDE_MB_LIMIT_SESSION` | `true` | Show session timing (Sessn, APIuse, SnCost) |
 | `CLAUDE_MB_LIMIT_SESSION_ID` | `true` | Show session ID |
 | `CLAUDE_MB_LIMIT_CAPTION` | `true` | Show session caption (from /rename, summary, or first prompt) |
@@ -310,11 +325,11 @@ Configure via environment variables in `~/.claude/settings.json`:
 | `CLAUDE_MB_LIMIT_EST_MIN_PCT` | `20` | Minimum API utilization for an Est100% sample |
 | `CLAUDE_MB_LIMIT_EST_MAX_AGE` | `120` | Est100% samples only use API numbers younger than this many seconds |
 | `CLAUDE_MB_LIMIT_DEFAULT_COLOR` | `\033[90m` | Default color (ANSI escape sequence) |
-| `CLAUDE_MB_LIMIT_LOCAL` | `true` | Enable highscore tracking (device-local usage) |
+| `CLAUDE_MB_LIMIT_LOCAL` | preset (lines only in enthusiast) | Local highscore lines; `false` set explicitly also disables highscore tracking |
 | `CLAUDE_MB_LIMIT_DEVICE_LABEL` | hostname | Custom device label for highscore display |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | Base directory for Claude config (multi-account support) |
 | `CLAUDE_MB_LIMIT_OPUS` | `true` | Show Opus limit (future-ready: appears once Anthropic includes Opus utilization in API response) |
-| `CLAUDE_MB_LIMIT_AVERAGE` | `true` | Show `[AvgPeak:...]` / `[Avg:...]` averages |
+| `CLAUDE_MB_LIMIT_AVERAGE` | preset (`false` in casual) | Show `[AvgPeak:...]` / `[Avg:...]` averages |
 | `CLAUDE_MB_LIMIT_HISTORY_ENABLED` | `true` | Enable history tracking for average display |
 | `CLAUDE_MB_LIMIT_HISTORY_INTERVAL` | `600` | Minimum seconds between history writes (10 min) |
 | `CLAUDE_MB_LIMIT_HISTORY_DAYS` | `28` | History retention in days |
@@ -623,7 +638,7 @@ Values are rounded half-up to one decimal. History entries record `resets_at`, s
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLAUDE_MB_LIMIT_AVERAGE` | `true` | Show `[AvgPeak:...]` / `[Avg:...]` averages |
+| `CLAUDE_MB_LIMIT_AVERAGE` | preset (`false` in casual) | Show `[AvgPeak:...]` / `[Avg:...]` averages |
 
 History data is stored in `~/.claude/marcel-bich-claude-marketplace/limit/limit-history_${PROFILE_NAME}.jsonl`.
 
