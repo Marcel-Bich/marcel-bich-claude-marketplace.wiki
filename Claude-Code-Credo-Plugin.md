@@ -372,7 +372,7 @@ After the compact the session wakes itself. A finished `/compact` does not start
 
 ## Periodic Reminder
 
-An opt-in quality prompt that the session types into its own tmux pane as a user prompt, so the agent checks itself against what was agreed. It is off in every mode by default and needs tmux. The settings are the credo config key `reminder` (global `~/.claude/credo/config`, a profile, or a project `.credo/config`):
+A quality prompt that the session types into its own tmux pane as a user prompt, so the agent checks itself against what was agreed. It is on by default (active and passive every 10 user turns, autonomous every 60 minutes) and needs tmux and a credo session mode. Switch it off with `reminder: {enabled: false}`, or one mode with `turns: 0` / `minutes: 0`. The first reminder of a session says how to switch it off, and `/credo:setup` asks once and names the cost (each reminder is one full turn). The settings are the credo config key `reminder` (global `~/.claude/credo/config`, a profile, or a project `.credo/config`):
 
 ```yaml
 reminder:
@@ -382,7 +382,7 @@ reminder:
   text: ""                     # optional one-line override of the built-in text
 ```
 
-- **Triggers.** A mode may set `turns`, `minutes` or both, whichever comes first; a mode without a key is off. Turns count real user prompts since the last reminder. Injected reminders, a bare `.` and automated prompts (wake markers, task notifications, cross-session messages) are not turns.
+- **Triggers.** A mode may set `turns`, `minutes` or both, whichever comes first; an explicit value overrides the default and `0` switches that trigger off. Turns count real user prompts since the last reminder. Injected reminders, a bare `.` and automated prompts (wake markers, task notifications, cross-session messages) are not turns.
 - **Arming.** The 10th real user turn arms the session. The state is kept per session id, so compact and resume keep it. The first reminder comes 10 turns or 60 minutes after arming.
 - **Typing.** One worker per armed session waits until the pane is idle, the input field holds fewer than 2 visible characters (such a leftover is removed first, with End and BSpace) and no dialog is open. It then types the prompt, verifies the text and presses Enter. Config changes apply within a minute, and the worker stops when the reminder is off or the session's Claude process is gone. The injected prompt is a real prompt for Claude Code but not a credo user turn, so it does not pause an autonomous run.
 - **Built-in text.** It asks the agent to re-read the credo rules, the open items, the requirements logs and the handoff, and to keep every agreement. A newer decision overrides an older one on the same point, so superseded agreements are dropped, and standing agreements are carried into the current handoff. Footer pruning: every code in the open-codes footer that is answered, verified, superseded, moved into an item or moot is dropped. Output format: credo's format is kept unless something speaks against it, so every test, question and veto code carries its emoji wherever it asks something of the user, and the reply ends with the open-codes footer. `text` replaces the built-in text.
@@ -594,7 +594,7 @@ Credo defaults that change behavior:
 
 - **`release.auto`** (default off): when no GO item is buildable and changelog fragments exist, the session releases them with the project's own release procedure. `release.fallback_fragments` (15) and `release.fallback_days` (7) release anyway at that count or age, whichever comes first. `/credo:setup` and the migration ask once and write the answer to the project config.
 - **`dont_ask_twice`** (default off, opt-in): before every question, search the requirement logs, the items, the handoff and earlier Ask answers. An earlier approval counts as the owner's answer.
-- **`reminder`** (off in every mode): the periodic quality prompt, see [Periodic Reminder](#periodic-reminder).
+- **`reminder`** (on by default: active/passive 10 turns, autonomous 60 min; `enabled: false` turns it off): the periodic quality prompt, see [Periodic Reminder](#periodic-reminder).
 
 Machine power-down at the end of an autonomous run is opt-in and default-off, so a server running autonomous work is never suspended by surprise. `/credo:setup` handles it: it detects the platform (WSL, native Linux, macOS), checks Linux `/sys/power/state` availability, and stores the mode and exact command - `sleep.enabled` (default false), `sleep.mode` (`suspend` standby or `hibernate`), and `sleep.command`. WSL defaults to hibernate (`shutdown.exe /h`), native Linux to standby (`systemctl suspend`), and the proposed command is user-overridable; at runtime the exact stored command runs, while an enabled-but-unconfigured command ends the run cleanly instead of guessing. An explicit session-suspend instruction (for example "suspend when done") overrides the default-off for that run and persists across compaction. Setup also decides ntfy once: it is used when a topic is configured and silently skipped otherwise, and a decline is recorded as `personal.ntfy_optout` so setup does not ask again.
 
