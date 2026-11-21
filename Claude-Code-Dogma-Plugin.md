@@ -409,7 +409,7 @@ Runs at the START of every prompt. Reminds Claude of:
 - Versioning rules (@CLAUDE/CLAUDE.versioning.md)
 - File protection reminder
 
-Only shows reminders for files that actually exist in your project.
+Only shows reminders for files that actually exist in your project. With credo active for the session the planning and versioning lines step back (see [Working with credo](#working-with-credo)).
 
 ### Prompt Intervention Reminder
 
@@ -419,7 +419,7 @@ Reminds Claude to proactively suggest skills before diving into work:
 - Debugging issue? -> `/debug` or `/debug-like-expert`
 - Decision needed? -> `/consider:*` (first-principles, swot, etc.)
 
-Only active if `CLAUDE.prompt-intervention.md` exists in your project.
+Only active if `CLAUDE.prompt-intervention.md` exists in your project. With credo active for the session this inject steps back (see [Working with credo](#working-with-credo)).
 
 ### Checklist Tracking
 
@@ -432,6 +432,8 @@ When open tasks are found, reminds Claude to:
 1. Ask user before marking tasks as done
 2. Never silently check off tasks
 3. Wait for explicit confirmation
+
+With credo active for the session an explicit `dd` or a passed credo done gate confirms instead (see [Working with credo](#working-with-credo)).
 
 ### Git Add Protection
 
@@ -456,6 +458,8 @@ The reminder includes:
   7. Handoff chain instructions
   8. **"NEVER add/commit .gitignore-d files"**
 
+With credo active for the session this reminder shrinks to a short pointer at credo's orchestration (see [Working with credo](#working-with-credo)).
+
 **Toggle:** `CLAUDE_MB_DOGMA_SUBAGENT_SUGGESTION=false`
 
 ### Subagent Enforcement
@@ -467,6 +471,30 @@ Unlike Subagent Suggestion (which only reminds), this hook actively blocks tool 
 **Toggle:** `CLAUDE_MB_DOGMA_SUBAGENT_ENFORCEMENT=false`
 
 **Plan-file exception:** Write and Edit operations targeting `~/.claude/plans/*.md` are always allowed through subagent enforcement. This ensures Claude Code plan mode can create and update plan files without being blocked.
+
+### Working with credo
+
+Every prompt dogma injects workflow guidance besides its rule reminders. When the [Credo](./Claude-Code-Credo-Plugin) plugin is active for the session, credo's orchestration, items, done gate and release flow govern instead, so dogma's workflow injects step back:
+
+| Inject | Without credo | With credo active |
+|--------|---------------|-------------------|
+| `subagent-suggestion.sh` | Mandatory orchestration flow: Subagent-First, Hydra and TDD MANDATORY, handoff chain test - debug - review - final test, STEP 5 "Run ALL tests", checklist-manager | A short pointer: delegation, worktrees (Hydra per `§xw1i` via the credo worktree flow), TDD, the build pipeline and the full test run follow the credo orchestration skill |
+| `user-prompt-submit.sh` planning line | Plan complex tasks first, suggest `/create-plan` | Complex work is a credo item + clarify, no plan files, no meta-question |
+| `user-prompt-submit.sh` versioning line | Bump version on changes, commit prefix `vX.Y.Z:` | No version bump per change; the project's release flow (e.g. changelog fragments, one release per batch) |
+| `prompt-intervention-reminder.sh` | Complex task -> suggest `/create-plan` | Complex task -> a credo item + clarify; in credo's autonomous mode the whole skill reminder is silent |
+| `checklist-tracking.sh` | Ask "Mark as done? [Y/n]" before ticking | An explicit `dd` or a passed credo done gate confirms; autonomous mode never asks and notes the candidate |
+
+The safety parts stay exactly as they are: delete guard, git permissions, secrets and token protection, file protection, the AI traces, language and honesty reminders and the file protection reminder, the output convention, and `subagent-enforcement.sh` (governed by `DOGMA-PERMISSIONS.md`).
+
+"credo active" uses credo's own definition (`scripts/lib-credo.sh`):
+
+- the session has a credo mode (`active`, `passive`, `autonomous`), or
+- its credo session decision is `accepted`, or
+- the working directory (git toplevel, else the current folder) is opted in via credo's per-directory decision while credo is enabled in the settings (`enabledPlugins` in the user settings, project `.claude/settings.json` or `.claude/settings.local.json`).
+
+It never counts as active when credo's own workflow text stands down, that is when the credo task backend is `gsd` (`CREDO_TASK_BACKEND`, else `task_backend` in the credo config layers) or `CREDO_SESSION_START_INJECT=false`. The detection is cheap and fails open. Anything unclear counts as not active, so dogma keeps its full injects. Without credo nothing changes.
+
+**Toggle:** `CLAUDE_MB_DOGMA_CREDO_DEFER=false` keeps the full dogma injects even with credo active (default `true`).
 
 **Reset interval:** The enforcement state resets periodically based on `CLAUDE_MB_DOGMA_RESET_INTERVAL` (default: 2). This controls the number of user prompts between state resets. Set to 0 to disable enforcement entirely.
 
@@ -1054,6 +1082,7 @@ export CLAUDE_MB_DOGMA_CHECKLIST_REMINDER=false
 export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
 export CLAUDE_MB_DOGMA_MODEL_POLICY=false
 export CLAUDE_MB_DOGMA_NOTICES=false          # No update notices / source broadcasts at session start
+export CLAUDE_MB_DOGMA_CREDO_DEFER=false      # Keep the full workflow injects even while credo is active
 
 # Dogma source (see Sync Command and Source broadcasts)
 export CLAUDE_MB_DOGMA_SOURCE=git@github-work:owner/dogma-source.git  # or https URL, file:// URL, absolute path
