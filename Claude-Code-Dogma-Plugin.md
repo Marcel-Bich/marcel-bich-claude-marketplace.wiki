@@ -81,7 +81,7 @@ The plugin includes hooks that enforce rules at the technical level:
 | Git Pull Before Push | `git push` | Blocks push if behind remote (prevents data loss) | `CLAUDE_MB_DOGMA_PULL_BEFORE_PUSH` |
 | Git Permissions | `git commit/push` | Checks permissions in CLAUDE.git.md | `CLAUDE_MB_DOGMA_GIT_PERMISSIONS` |
 | File Protection | `rm`, `rmdir`, etc. | Blocks/logs destructive operations (3 modes) | `CLAUDE_MB_DOGMA_FILE_PROTECTION` |
-| Dependency Verification | `npm/pip install` | Blocks until package verified | `CLAUDE_MB_DOGMA_DEPENDENCY_VERIFICATION` |
+| Dependency Verification | `npm/pip install`, `npx` | Blocks until package verified; local `npx <tool>` passes | `CLAUDE_MB_DOGMA_DEPENDENCY_VERIFICATION` |
 | Token Protection | `git remote -v`, `env`, Read | Blocks commands/file reads that could expose tokens | `CLAUDE_MB_DOGMA_TOKEN_PROTECTION` |
 | Secrets Detection | Write/Edit | Blocks writing secrets to files | `CLAUDE_MB_DOGMA_SECRETS_DETECTION` |
 | Write/Edit Reminder | Write/Edit | Shows @-references to relevant rules | `CLAUDE_MB_DOGMA_WRITE_EDIT_REMINDER` |
@@ -737,6 +737,8 @@ REQUIRED: Verify packages BEFORE installation!
 1. Run: npm audit
 2. (TBD) WebFetch: security scanning service URL
 ```
+
+**Download-and-run tools (`npx`):** `npx` can download and run a package, so it is asked about like an install. `npx <tool>` for a locally installed tool passes when `node_modules/.bin/<tool>` exists for every folder the command runs in, also after a `cd` into a sub-package (`cd web && npx vite build`). It keeps the download-and-run check when `-y`/`--yes`, `-p`/`--package` or `-c`/`--call` is used (they can download a package or run a shell string) or when the name carries a version or scope.
 
 **Worktree Mode (Hydra Integration):**
 
