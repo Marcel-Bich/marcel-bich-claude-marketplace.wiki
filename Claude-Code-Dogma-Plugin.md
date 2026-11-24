@@ -496,6 +496,21 @@ It never counts as active when credo's own workflow text stands down, that is wh
 
 **Toggle:** `CLAUDE_MB_DOGMA_CREDO_DEFER=false` keeps the full dogma injects even with credo active (default `true`).
 
+#### Unattended runs: an ask becomes a deny
+
+A confirmation prompt that nobody can answer stalls a whole unattended run. So when credo's autonomy keep-alive is running for the session (`credo/autonomy/<session_id>/active` exists and `paused` does not, below `${CLAUDE_CONFIG_DIR:-~/.claude}` or `CREDO_AUTONOMY_DIR`), every dogma "ask" becomes a "deny" with the same reason plus a retry hint:
+
+- literal paths instead of `$var` targets
+- the Edit or Write tool per file instead of shell loops with `sed -i`
+- redirects only into the session TMPDIR or scratchpad
+- long compound commands split into small ones
+
+**Git showstopper hint:** a git add, commit or push that needs confirmation (`[?]`) gets its own hint instead. Per credo an unsecurable commit or push is a showstopper in an autonomous run, so the agent warns the owner via ntfy (`credo-ntfy-send.sh`) and stops instead of building on unsaved work.
+
+Subagents carry the session id of their parent, so they are covered too. An ask never becomes an allow. Interactive sessions and a paused autonomy keep the ask, and anything unclear (no session id, unexpected state) keeps it as well. All ask sites go through one emitter (`scripts/lib-decision.sh`, `dogma_emit_ask`): the delete and discard settings in `file-protection.sh` (also the in-place edits, truncations and other deletes `bash-guard.py` finds) and the git add/commit/push settings in `git-permissions.sh`.
+
+**Toggle:** `CLAUDE_MB_DOGMA_UNATTENDED_DENY=false` keeps every ask (default `true`).
+
 **Reset interval:** The enforcement state resets periodically based on `CLAUDE_MB_DOGMA_RESET_INTERVAL` (default: 2). This controls the number of user prompts between state resets. Set to 0 to disable enforcement entirely.
 
 ### Model Policy Override
@@ -586,6 +601,8 @@ Also catches git commands in chained expressions:
 - `test -f file || git add file` - blocked if add not permitted
 
 **Note:** If specific permission not listed, that operation is allowed.
+
+**Autonomous runs:** while credo's autonomy keep-alive is active, a `[?]` git add/commit/push is denied instead of asked, with a showstopper hint: warn the owner via ntfy and stop (see Unattended runs: an ask becomes a deny).
 
 ### Which DOGMA-PERMISSIONS.md applies (and inheritance)
 
@@ -724,6 +741,8 @@ Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
 | `[ ]` May delete files | deny | Log to TO-DELETE.md (default) |
 
 **TO-DELETE.md format:** Entries are written as checklist items (`- [ ]`), so Checklist Tracking automatically reminds about pending deletions.
+
+**Session folders:** a `>` after a compound command (`for f in a b; do cat -n $f; done > file`, a group) truncates its target and follows the delete setting, except when the target is a literal absolute path strictly inside this session's own TMPDIR (`/tmp/credo-tmp-<uid>/<session_id>/`) or scratchpad (`/tmp/claude-<uid>/<project>/<session_id>/scratchpad/`), with the session id taken from the hook input. Both folders must be real directories owned by the user (no symlink on the way), the target's parent must exist and the target, links followed, must stay inside the folder. A `$var` target, a `..` segment, a link leading out or another session's folder keeps the normal rules.
 
 ### Dependency Verification
 
@@ -1085,6 +1104,7 @@ export CLAUDE_MB_DOGMA_REVIEW_TRIGGER=false
 export CLAUDE_MB_DOGMA_MODEL_POLICY=false
 export CLAUDE_MB_DOGMA_NOTICES=false          # No update notices / source broadcasts at session start
 export CLAUDE_MB_DOGMA_CREDO_DEFER=false      # Keep the full workflow injects even while credo is active
+export CLAUDE_MB_DOGMA_UNATTENDED_DENY=false  # Keep every ask in credo autonomous runs (default: ask becomes deny)
 
 # Dogma source (see Sync Command and Source broadcasts)
 export CLAUDE_MB_DOGMA_SOURCE=git@github-work:owner/dogma-source.git  # or https URL, file:// URL, absolute path
