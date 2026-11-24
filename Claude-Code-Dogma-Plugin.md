@@ -744,6 +744,10 @@ Blocks destructive file operations: `rm`, `del`, `unlink`, `rmdir`, `git clean`
 
 **Session folders:** a `>` after a compound command (`for f in a b; do cat -n $f; done > file`, a group) truncates its target and follows the delete setting, except when the target is a literal absolute path strictly inside this session's own TMPDIR (`/tmp/credo-tmp-<uid>/<session_id>/`) or scratchpad (`/tmp/claude-<uid>/<project>/<session_id>/scratchpad/`), with the session id taken from the hook input. Both folders must be real directories owned by the user (no symlink on the way), the target's parent must exist and the target, links followed, must stay inside the folder. A `$var` target, a `..` segment, a link leading out or another session's folder keeps the normal rules.
 
+**Network sockets are no critical paths:** the bash network redirections `/dev/tcp/<host>/<port>` and `/dev/udp/<host>/<port>` (`exec 3<>/dev/tcp/127.0.0.1/8080`, `echo x > /dev/udp/127.0.0.1/514`, also inside `bash -c '...'`) open a socket, no file, and pass. Only the literal two-part form counts (no `.` or `..` part, no further `/`); real devices (`/dev/sda`, `/dev/mem`) and dotdot forms stay denied. A redirect word right before the closing quote (`sh -c 'echo x >/tmp/x.log'`) is no longer denied as unparseable quoting.
+
+**Windows delete commands:** from WSL, `cmd.exe` with `del`, `rd`, `rmdir`, `erase`, `format` and similar and `powershell.exe` / `pwsh` with `Remove-Item` (and its aliases), `Clear-Content`, `Format-Volume` and similar are always denied. The deny message names the allowed route for the agent's own temp files: keep them in the session TMPDIR and hand the Windows tool its `wslpath -w` path (`\\wsl.localhost\<distro>\...`), or remove a file the agent's Write tool created in `%TEMP%`, `C:\Users\Public` or `C:\tmp` with credo's `credo-cleanup.py own-rm /mnt/<drive>/<path>`; anything else goes to the user. The block itself is unchanged.
+
 ### Dependency Verification
 
 BLOCKS package installation until verified:
