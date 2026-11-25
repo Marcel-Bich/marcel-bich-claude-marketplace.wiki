@@ -96,7 +96,7 @@ The plugin includes hooks that enforce rules at the technical level:
 
 The hooks add minimal overhead:
 - **Most hooks produce no output** when everything is fine (early exit)
-- **UserPromptSubmit reminders** add a short summary at each prompt (~100-200 tokens)
+- **UserPromptSubmit reminders** add a short summary at each prompt (~100-200 tokens); a prompt that only re-notifies an already finished subagent gets none (see [Repeat subagent notifications](#repeat-subagent-notifications-no-inject))
 - **Warnings appear only when needed** (rule violations, open checklists, etc.)
 
 The reminder output is intentionally compact. You can disable individual hooks via environment variables if needed (see Configuration).
@@ -495,6 +495,10 @@ The safety parts stay exactly as they are: delete guard, git permissions, secret
 It never counts as active when credo's own workflow text stands down, that is when the credo task backend is `gsd` (`CREDO_TASK_BACKEND`, else `task_backend` in the credo config layers) or `CREDO_SESSION_START_INJECT=false`. The detection is cheap and fails open. Anything unclear counts as not active, so dogma keeps its full injects. Without credo nothing changes.
 
 **Toggle:** `CLAUDE_MB_DOGMA_CREDO_DEFER=false` keeps the full dogma injects even with credo active (default `true`).
+
+#### Repeat subagent notifications: no inject
+
+A finished subagent that left background work running is woken again each time that work ends, and every wake reaches the main agent as another `<task-notification>` prompt. On such a repeat (the prompt holds only harness notification blocks that all report a subagent, and every task id was already notified in an earlier prompt of the session) the four dogma `UserPromptSubmit` injects (`subagent-suggestion.sh`, `user-prompt-submit.sh` incl. the output convention, `prompt-intervention-reminder.sh`, `checklist-tracking.sh`) print nothing. The first notification of a task id, Monitor events, shell completions, owner prompts and peer messages keep every inject. The detector (`scripts/lib-notify.sh`) keeps its own per-session state in `${CLAUDE_CONFIG_DIR:-~/.claude}/dogma/notify-seen/` and does not need credo.
 
 #### Unattended runs: an ask becomes a deny
 
