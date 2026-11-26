@@ -111,7 +111,7 @@ credo teaches the agent a few short chat shorthands, so you can type them withou
 | `ph` | Commit and push, following the repo's rules (push only where they allow it). |
 | `exclude` / `excluded` | Always the local `.git/info/exclude`, never `.gitignore`. Only `ignore` / `ignored` / `gitignore` means `.gitignore`. |
 | `#N` vs `§cct_N` | `#N` only for real items (credo items, issues, PRs, tickets). Claude's harness tasks and any other numbering are `§cct_N` (cct = Claude Code task, e.g. `§cct_2`), so the two never get confused. `§cct_2 dd` = harness task 2 done. |
-| Typed codes | Every manual test, every question to the user and every veto-able decision gets a code from its own monotonic counter: tests `T1, T2 ...` under `### 🧪 T3 · <topic>` (numbered steps, answer `T3 vf` or `T3.2 vf` for step 2), questions `Q1, Q2 ...` under `### ❓ Q4 · <topic>` (answer `Q4: ...`), vetos `V1, V2 ...` under their own heading line `### ✋✋ V2 · Veto possible: <what> ✋✋` (German: `Veto möglich`) whenever an agent decided or did something the user may overrule and would notice in the product (behaviour, visible text, money, taste, data; internal process, measurement or tooling decisions only go to the log and the item History) (answer `V12 <objection>` or `V12 ok`). Each block starts with its heading, a `---` line stands before and between blocks, the context of a code stays inside its own block, and a recommendation stands on its own line (`**Recommendation:** ...`); the hooks still read the older `Q4)` heading form. Numbers are never reused or wrapped. A veto has no deadline and stays open until it is resolved by code, with `drop all vetos`, or implicitly when the user already accepted that point elsewhere. The agent closes a veto itself when its item is done or verified and nothing of the decision is open, or when later work superseded it, and notes that in the handoff. Each code carries its emoji wherever it asks something of the user (heading, Ask text or mention), so `🧪 T5`, `❓ Q4` and `✋ V2` never appear as bare codes. A code drops out of the open-codes footer as soon as the prompt answers it (`T3 vf`, `V5 ok`, `Q4: ...`, `drop all vetos`). Each reply ends with all open codes in one footer form, the same everywhere, codes in bold and item refs in backticks (`` **🧪: T3** · **❓: Q4, `#177`** · **✋: V2, V5** ``); the next free number per type survives a compact via the handoff. Legacy single letters stay until closed. |
+| Typed codes | Every manual test, every question to the user and every veto-able decision gets a code from its own monotonic counter: tests `T1, T2 ...` under `### 🧪 T3 · <topic>` (numbered steps, answer `T3 vf` or `T3.2 vf` for step 2), questions `Q1, Q2 ...` under `### ❓ Q4 · <topic>` (answer `Q4: ...`), vetos `V1, V2 ...` under their own heading line `### ✋✋ V2 · Veto possible: <what> ✋✋` (German: `Veto möglich`) whenever an agent decided or did something the user may overrule and would notice in the product (behaviour, visible text, money, taste, data; internal process, measurement or tooling decisions only go to the log and the item History) (answer `V12 <objection>` or `V12 ok`). Each block starts with its heading, a `---` line stands before and between blocks, the context of a code stays inside its own block, and a recommendation stands on its own line (`**Recommendation:** ...`); the hooks still read the older `Q4)` heading form. Numbers are never reused or wrapped. A veto has no deadline and stays open until it is resolved by code, with `drop all vetos`, or implicitly when the user already accepted that point elsewhere. The agent closes a veto itself when its item is done or verified and nothing of the decision is open, or when later work superseded it, and notes that in the handoff. Each code carries its emoji wherever it asks something of the user (heading, Ask text or mention), so `🧪 T5`, `❓ Q4` and `✋ V2` never appear as bare codes. A code drops out of the open-codes footer as soon as the prompt answers it (`T3 vf`, `V5 ok`, `Q4: ...`, `drop all vetos`). Each reply ends with all open codes in one footer form, the same everywhere, codes in bold and item refs in backticks (`` **🧪: T3** · **❓: Q4, `#177`** · **✋: V2, V5** ``); the next free number per type survives a compact via the handoff. A code the agent typed by hand instead of taking it from the counter is never issued again: after each reply a Stop hook raises the project's counter to the highest code heading shown (`credo-code-next.sh reconcile`, same heading rule and lock as the counter) and notes the slip to the agent; a code shown again with a different topic is noted once per session. Legacy single letters stay until closed. |
 
 The explain shorthands work alone, as a suffix (`the audit gate ??`, `is that safe??`) or inside a message, where each marker applies to the part right before it (`what about xyz ?? and explain zxy ???`). The longest ending wins (`???` before `??` before `?`), and a normal question that ends with `?` (`Is it done?`) gets the short format.
 
@@ -264,7 +264,7 @@ Auto-discovered under `skills/`. Each auto-triggers when it applies, including i
 
 ## Subagent Self-Sufficiency
 
-credo primes every subagent at start. The `SubagentStart` hook (`credo-subagent-inject.sh`) injects the load-bearing rules (inherited security, quality gates, honesty, delegation rules, no-block commands, output hygiene) into each subagent before its first prompt, for all subagent types. The delegation rule says helpers get model and effort per the active preset (`credo-preset.sh stage <role> <attempt>`, absolute path), never below it, with a role tag `[credo-role: <role>#<attempt>]` (role explore, build, review or hard) in the description; stronger only on purpose. The NO-BLOCK COMMANDS block (same rules in the orchestration brief checklist) says: no huge inline code (see [Inline code guard](#inline-code-guard)); split the work into smaller commands or Write a script into the session TMPDIR and run it in a separate call with a literal path; never write and run a file in one command; no `VAR=$(...); $VAR/script` calls; `./node_modules/.bin/<tool>` over `npx`; Playwright `browser_run_code` with the `filename` parameter for long code; multi-file edits with the Edit tool per file and a literal path (or one literal `sed` per file) instead of `for f in ...; do sed -i ... $f` or any `$var` target path; the Read tool instead of `cat` loops over sources; no for-loops over files; redirects (`>`, `>>`) only into the session TMPDIR or scratchpad (a new file directly in `/tmp` or `/var/tmp` is denied, see [Inline code guard](#inline-code-guard)); and delete throwaway scripts afterwards with `python3 <credo>/scripts/credo-cleanup.py own-rm <literal path>` (resolved path in the inject). own-rm needs no prompt for subagents either, because a subagent shares the session id and TMPDIR and its Write calls are confirmed from its own transcript; a file changed in the last 2 minutes is only reported and the done-gate purge takes it later. A file a Windows tool needs also stays in the session TMPDIR and the tool gets its `wslpath -w <path>` (`\\wsl.localhost\<distro>\...`); no Windows-side temp files, since dogma blocks every Windows delete command (see [Inline code guard](#inline-code-guard)). It also injects a fresh, authoritative time (and best-effort live budget from the statusline cache) so a subagent works from the real clock instead of the possibly frozen time/limit values inherited from the main agent's context. This complements the skill descriptions, which are written to auto-trigger inside subagents as well. So even a main agent that only delegates gets correct results, independently of its own context state. The SubagentStart hook only adds context; it cannot block subagent creation. Blocking is done by a separate `PreToolUse` guard on Agent and Task calls (`credo-agent-spawn-check.sh`), which enforces the active preset as a minimum, see [Model presets](#enforcement-minimum).
+credo primes every subagent at start. The `SubagentStart` hook (`credo-subagent-inject.sh`) injects the load-bearing rules (inherited security, quality gates, honesty, delegation rules, no-block commands, output hygiene) into each subagent before its first prompt, for all subagent types. The delegation rule says helpers get model and effort per the active preset (`credo-preset.sh stage <role> <attempt>`, absolute path), never below it, with a role tag `[credo-role: <role>#<attempt>]` (role explore, build, review or hard) in the description; stronger only on purpose. The NO-BLOCK COMMANDS block (same rules in the orchestration brief checklist) says: no huge inline code (see [Inline code guard](#inline-code-guard)); split the work into smaller commands or Write a script into the session TMPDIR and run it in a separate call with a literal path; never write and run a file in one command; no `VAR=$(...); $VAR/script` calls; `./node_modules/.bin/<tool>` over `npx`; Playwright `browser_run_code` with the `filename` parameter for long code; multi-file edits with the Edit tool per file and a literal path (or one literal `sed` per file) instead of `for f in ...; do sed -i ... $f` or any `$var` target path; the Read tool instead of `cat` loops over sources; no for-loops over files; redirects (`>`, `>>`) only into the session TMPDIR or scratchpad (a new file directly in `/tmp` or `/var/tmp` is denied, see [Inline code guard](#inline-code-guard)); and delete throwaway scripts afterwards with `python3 <credo>/scripts/credo-cleanup.py own-rm <literal path>` (resolved path in the inject). own-rm needs no prompt for subagents either, because a subagent shares the session id and TMPDIR and its Write calls are confirmed from its own transcript; a file changed in the last 2 minutes is only reported and the done-gate purge takes it later. A file a Windows tool needs also stays in the session TMPDIR and the tool gets its `wslpath -w <path>` (`\\wsl.localhost\<distro>\...`); no Windows-side temp files, since dogma blocks every Windows delete command (see [Inline code guard](#inline-code-guard)). It also injects a fresh, authoritative time (and best-effort live budget from the statusline cache) so a subagent works from the real clock instead of the possibly frozen time/limit values inherited from the main agent's context. This complements the skill descriptions, which are written to auto-trigger inside subagents as well. So even a main agent that only delegates gets correct results, independently of its own context state. The inject and the orchestration skill also say that a builder or reviewer never runs the project's full suite or full check: it runs only the tests of the modules it touched plus the fast check, and the main agent runs one full check per merged batch (behind a shared serialising lock). The Agent spawn hook warns (never denies) when a build, review or hard brief still asks for one: the dogma `all` stage command, a full-check command from `.credo/RULES.md`, or a marker such as `--full`, "full suite" or "all tests". It runs in the preset guard's process; `CREDO_BRIEF_CHECK=0` turns it off. The SubagentStart hook only adds context; it cannot block subagent creation. Blocking is done by a separate `PreToolUse` guard on Agent and Task calls (`credo-agent-spawn-check.sh`), which enforces the active preset and its spawn limits, see [Model presets](#enforcement).
 
 Subagents may run background work (`run_in_background` Bash, Monitor, background agents) to work in parallel, but must stop everything they started (TaskStop / kill) before their final report: a task left running wakes the finished agent each time it ends, and every wake reaches the main agent as another notification. Waiting on a queue or lock is a bounded foreground wait or a "blocked on X" report, never an endless poll loop. The rule is in the SubagentStart inject and the orchestration brief and replaces the former ban on background shells for subagents. A `SubagentStop` hook (`credo-subagent-bg-guard.py`, via `credo-py.sh`) enforces it: it reads the subagent's own transcript and, while background tasks it started are still running (no completion notification, no TaskStop, monitor timeout not passed), refuses the finish with a list of them (id and short command) and "stop these first, then finish". It blocks at most twice per agent; after that the finish goes through and is logged in `credo/logs/subagent-bg-guard.log`. It fails open on any problem. Toggle `CREDO_SUBAGENT_BG_GUARD` (default on, `0` turns it off).
 
@@ -430,44 +430,68 @@ credo picks the model and effort for each subagent from a preset. The main model
 
 Three presets ship as a builtin layer (`templates/presets.default.yaml`). Print any of them in full with `scripts/credo-preset.sh show <name>`. Haiku is `claude-haiku-5-5`, Opus is `claude-opus-5-5`.
 
-| Role | quality | balanced (default) | budget |
-| --- | --- | --- | --- |
-| main agent (recommendation only) | Opus, medium | Opus, medium | Haiku, xhigh |
-| explore | Haiku, xhigh | Haiku, low | Haiku, low |
-| build | Opus, medium | Haiku, xhigh | Haiku, xhigh |
-| review | Opus, medium | Haiku, xhigh | Haiku, xhigh |
-| hard | Opus, medium | Haiku, xhigh (2 attempts), then Opus, medium (5 attempts), then back-to-human | Haiku, xhigh (3 attempts), then Opus, medium (1 attempt), then back-to-human |
+Listed ascending by cost:
 
-Roles without `attempts` run until done (no attempt cap, see Stages). The roles are `explore` (locates code), `build` (implements a `2_go` item), `review` (reviews built work) and `hard` (a build the main agent judges difficult).
+| Role | budget | balanced (default) | quality |
+| --- | --- | --- | --- |
+| main agent (recommendation only) | Haiku, xhigh | Opus, medium | Opus, medium |
+| explore | Haiku, effort low to high | Haiku, effort low to xhigh | Haiku/xhigh or Opus/medium (allowed-pairs) |
+| build | Haiku, xhigh | Haiku/xhigh (4 attempts), Opus/medium (2), Haiku/xhigh (4), then Opus/medium until done | Opus, medium |
+| review | Haiku, effort medium to xhigh | Haiku, xhigh | Opus, medium |
+| hard | Haiku/xhigh (3 attempts), then Opus/medium (1), then back-to-human | Haiku/xhigh (2 attempts), then Opus/medium (5), then back-to-human | Opus, medium |
+| spawn limits | defaults | defaults | defaults plus min-allowed Haiku/xhigh |
+
+Every preset inherits `default-spawn-limits`: max-allowed Opus/medium, Sonnet (`claude-sonnet-5-5`) forbidden with action `warn` (see [Spawn limits](#spawn-limits)). Roles without `attempts` run until done (no attempt cap, see Stages). The roles are `explore` (locates code), `build` (implements a `2_go` item), `review` (reviews built work) and `hard` (a build the main agent judges difficult).
 
 ### Selecting a preset
 
 - `preset: <name>` in the credo config. It is read through the normal config cascade, so the project `.credo/config` overrides the global `~/.claude/credo/config`. Unset means `balanced`.
-- Custom presets go under `presets:` in a config layer, with the same schema. A preset defined under `presets:` replaces a same-named preset of a lower layer as a whole, with no per-key merge, so a missing prompt key stays missing.
+- Custom presets go under `presets:` in a config layer, with the same schema. A preset defined under `presets:` replaces a same-named preset of a lower layer as a whole, with no per-key merge, so a missing prompt key stays missing. To build on an existing preset instead, use `extends:` (see [Inheritance](#inheritance)).
 
 ```yaml
-preset: my-mix
+preset: my-quality
 presets:
-  my-mix:
-    mainagent: {model: claude-opus-5-5, effort: medium}
-    explore: {model: claude-haiku-5-5, effort: low}
-    build: {model: claude-sonnet-5-5, effort: medium, attempts: 3}
-    review: {model: claude-opus-5-5, effort: medium}
-    hard:
-      - {model: claude-opus-5-5, effort: medium, attempts: 2}
-      - back-to-human
+  my-quality:
+    extends: quality
+    spawn-limits:
+      max-allowed: { model: claude-opus-5-5, effort: high }
+    review:
+      model: claude-haiku-5-5
+      effort: { from: high, to: xhigh }
 ```
 
 ### Stages
 
 A role is one stage, or a list of stages that may end with `back-to-human`.
 
-- `model` - `claude-haiku-5-5`, `claude-opus-5-5` or `claude-sonnet-5-5`. The helper rejects other ids. The Agent tool alias is haiku, opus or sonnet.
-- `effort` - low, medium, high, xhigh or max.
+- `model` - a fixed id (`claude-haiku-5-5`, `claude-opus-5-5` or `claude-sonnet-5-5`; an unknown id warns), `any`, or a range `{ from: X, to: Y }`. The Agent tool alias is haiku, opus or sonnet.
+- `effort` - low, medium, high, xhigh or max, `any`, or a range `{ from: X, to: Y }`. `model: any` implies `effort: any` unless `effort` is given; two ranges together allow every combination in between.
+- `allowed-pairs` - instead of `model`/`effort`, a list of `{model, effort}` entries (same value forms). Only these combinations are allowed, nothing in between (e.g. Haiku/xhigh or Opus/medium, not Sonnet).
 - `attempts` - a positive integer, or `until-done`, which is the default for a stage without `attempts`. `until-done` has no attempt cap. The budget caps stop it, and the same failure twice without progress hands the item back. Only the last stage may be `until-done`.
 - `subagent-prompt` - optional, see Prompts.
 
 A failed attempt (red tests, a red done-gate, an audit FAIL, or a subagent that reports itself stuck) is retried with its findings. When a stage has used up its attempts, the next stage takes over. `back-to-human` moves the item to `1_clarify` with a `> URGENT:` note and sends an ntfy push; an autonomous run continues with other items, an attended session asks the user.
+
+### Inheritance
+
+`extends: <preset>` builds on one base preset (built-in or custom; chains are allowed, a cycle or an unknown base is an error, on which the spawn guard fails open with a log line).
+
+- A role the child sets replaces the base role whole.
+- `mainagent` merges field by field (e.g. only the prompt); `universal-prompt` replaces.
+- In `spawn-limits` the child's `min-allowed`, `max-allowed` and `forbidden-action` win, its `forbidden-models` entries are appended to the base's.
+- `credo-preset.sh show` marks inherited parts with `(from <base>)`.
+
+### Spawn limits
+
+Hard limits for every subagent spawn; no `preset exception:` or `preset continue:` line lifts them.
+
+- `default-spawn-limits:` (top level) apply to every preset; a preset's own `spawn-limits:` replace `min-allowed`, `max-allowed` and `forbidden-action` and add their `forbidden-models` entries. Every config layer can override `default-spawn-limits` key by key (e.g. `forbidden-action: block` in your own config).
+- `min-allowed` - `{model, effort}`, nothing cheaper (optional, unset by default).
+- `max-allowed` - `{model, effort}`, nothing more expensive. Default `claude-opus-5-5`/medium.
+- `forbidden-models` - entries `{model, effort, roles, action}`; effort defaults to any, roles to all roles, action to `forbidden-action`. Default: `claude-sonnet-5-5`.
+- `forbidden-action` - `warn` (allow with a visible note) or `block` (deny). Default `block`; the built-in defaults set `warn`.
+- **Cost order.** A pair is ordered model first (haiku < sonnet < opus < fable), then effort (low < medium < high < xhigh < max), so Haiku/xhigh is cheaper than Opus/medium.
+- A rung that requests a pair above max-allowed, below min-allowed or a forbidden pair warns when the preset loads; a rung with no pair inside the limits is served by the nearest limit pair. `credo-preset.sh stage` prints `allowed`, `min-allowed`, `max-allowed` and `forbidden`, `show` prints the limits, `json` serves the spawn guard.
 
 ### Prompts
 
@@ -482,15 +506,16 @@ A missing key adds nothing; there is no hidden default text.
 - **Main agent** - the SessionStart hook adds the universal-prompt and the mainagent-prompt to every start of an active credo session, including the start after a compaction. `/credo:session-active` and `/credo:session-init` apply it once mid-session.
 - **Subagents** - the SubagentStart hook receives neither the role nor the preset. The main agent therefore passes the stage's `alias` as the Agent tool's `model`, passes its `effort`, and appends the printed `prompt` block (universal-prompt plus the stage's subagent-prompt) verbatim to the Agent prompt, and tags role and attempt in the description (`[credo-role: <role>#<attempt>]`, the same attempt passed to `credo-preset.sh stage`). A builder that may decide agent-owned questions also gets the mainagent-prompt in its brief.
 
-### Enforcement (minimum)
+### Enforcement
 
-With a `preset:` configured, the `PreToolUse` hook `credo-agent-spawn-check.sh` (decision in `scripts/credo-preset-guard.py`) treats the preset as a minimum, not an exact value, for every Agent or Task spawn, from the main agent and from subagents alike.
+With a `preset:` configured, the `PreToolUse` hook `credo-agent-spawn-check.sh` (decision in `scripts/credo-preset-guard.py`) checks every Agent or Task spawn, from the main agent and from subagents alike: the pair must reach the fitting rung and stay inside the spawn limits.
 
 - **Which role and attempt.** A `[credo-role: <role>#<attempt>]` tag in the Agent description or prompt (e.g. `[credo-role: review#3]`) selects exactly the rung of that attempt; the attempt is 1 for the first try of the role on the item and grows by one per failed try, the same number passed to `credo-preset.sh stage`. A pair that only reaches an earlier rung is denied. The attempt may be left out only for a role with a single rung; a multi-rung role without attempt is denied with the attempt -> rung map and an example tag. Without a tag, read-only types (`Explore`, `Plan`, `web-fetch`, `claude-code-guide`, `*:cavecrew-investigator`) count as `explore` attempt 1, every other type passes on any rung of `build`, `review` or `hard` and is asked to tag.
 - **Back-to-human.** An attempt past the last rung is denied - the owner decides now - unless a `preset exception:` pair covers the role or a `preset continue:` line allows continuing (then the last real rung is the minimum); such a spawn passes with a visible `continuing per owner rule` line.
-- **Ranks.** Model haiku < sonnet < opus < fable, effort low < medium < high < xhigh < max; model and effort must both reach the rung. Model ids are normalised (`claude-opus-5-5[1m]`, `us.anthropic.claude-opus-4-v1:0`, ...).
-- **Result.** An equal pair passes with a short `ok` line naming role, attempt, expected rung and chosen pair. A stronger pair passes with a visible `stronger than preset: <model>/<effort> vs <rung>` line that the main agent reports. Denied: a pair below every fitting rung, a missing `model` or `effort`, an unknown model or effort; the reason names role, attempt, expected rung and chosen pair, gives the exact fix (e.g. `pass model: opus, effort: medium, tag [credo-role: review#3]`) and lists the minimum pairs, the absolute `credo-preset.sh stage <role> <attempt>` command and how to tag role and attempt. A `fork` passes only when the parent's model is at least a rung model (the inherited effort cannot be read).
-- **Exceptions (weaker pairs).** One line per exception: `preset exception: <all | role[, role...]> -> <model>/<effort>[, ...]`. Permanently as a line in `.credo/RULES.md` (outside code fences and inline backticks, which count as examples), or temporarily in the handoff `## Rules (temporary)` with `| source: owner "<quote>" (<YYYY-MM-DD>) | until: <YYYY-MM-DD>`; only an owner source and an unexpired until date grant it.
+- **Ranks.** Pairs follow the cost order (model first, then effort), so a stronger model satisfies a rung at any effort (Opus/medium passes a Haiku/xhigh rung). Model ids are normalised (`claude-opus-5-5[1m]`, `us.anthropic.claude-opus-4-v1:0`, ...).
+- **Result.** A pair the rung allows passes with a short `ok` line naming role, attempt, expected rung and chosen pair. A pair above every pair of the rung passes with a visible `stronger than preset: <model>/<effort> vs <rung>` line that the main agent reports, but never above max-allowed. A forbidden model with action `warn` passes with a visible `forbidden model (warn)` line. Denied: a pair below the rung or between its allowed pairs, a pair above max-allowed or below min-allowed, a forbidden model with action `block`, a missing `model` or `effort`, an unknown model or effort; the spawn limits win over `preset exception:` and `preset continue:` lines. The reason names role, attempt, expected rung, chosen pair and the spawn limits, gives the exact fix (e.g. `pass model: opus, effort: medium, tag [credo-role: review#3]`), the cheapest allowed pair, the absolute `credo-preset.sh stage <role> <attempt>` command and how to tag role and attempt.
+- **Forks.** A `fork` is denied when the parent's model is above the max-allowed model (or below every rung model); with the same model as max-allowed it passes with a visible `fork effort not checkable` note, since the inherited effort cannot be read.
+- **Exceptions (weaker pairs, still inside the spawn limits).** One line per exception: `preset exception: <all | role[, role...]> -> <model>/<effort>[, ...]`. Permanently as a line in `.credo/RULES.md` (outside code fences and inline backticks, which count as examples), or temporarily in the handoff `## Rules (temporary)` with `| source: owner "<quote>" (<YYYY-MM-DD>) | until: <YYYY-MM-DD>`; only an owner source and an unexpired until date grant it.
 - **Continue past back-to-human.** `preset continue: <all | role[, role...]>` allows continuing on the last real rung of the named roles. Same two places and same rules as `preset exception:`.
 - **Off and fail-open.** No `preset:` key in any config layer means no check. The preset is resolved with the hook's session id and cwd, so session pins and hubs give the same preset as for the main agent. Internal errors and a used-up 8 s time budget fail open with a warning in `~/.claude/credo/logs/preset-guard.log`. `CREDO_AGENT_SPAWN_CHECK=0` switches the guard off.
 
@@ -499,7 +524,7 @@ With a `preset:` configured, the `PreToolUse` hook `credo-agent-spawn-check.sh` 
 `scripts/credo-preset.sh` is read-only.
 
 - `stage <role> [attempt]` prints the alias, effort, the prompt block, the action (`spawn` or `back-to-human`) and the next step after a failure (`retry`, `next-stage` or `back-to-human`). `--field <name>` prints one value.
-- `mainagent [--field prompt]`, `show [name]`, `list` and `active` cover the rest.
+- `mainagent [--field prompt]`, `show [name]` (with spawn limits and `(from <base>)` markers), `json` (for the spawn guard), `list` and `active` cover the rest.
 
 ### Invalid config
 
