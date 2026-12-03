@@ -58,6 +58,7 @@ After installing, run `/credo:setup` to initialize a project and, optionally, pr
 | `/credo:self-compact` | After a green compact-plus report, type the real `/compact` into this session's own tmux pane once it is idle with an empty input field; `check` (dry run), `run --auto` (autonomous only) / `run --user-confirmed` (after an Ask yes), `cancel`, `status`; no background work of any kind blocks it (subagents, shells, scripts, monitors survive `/compact`); afterwards the session wakes itself with `.` |
 | `/credo:session-move` | Move sessions (caption or id) from one profile (`CLAUDE_CONFIG_DIR`) to another: dry-run `plan` (detects shared symlinks vs separate profiles per artifact), `copy` + `verify`, the user tests the resume in the target, then `cleanup-script --user-confirmed` writes a literal-path script the user runs; class C (only on the user's explicit invocation, from a new session; refuses live and current sessions; the agent never deletes) |
 | `/credo:peer-lan` | Start, stop, or check the LAN peer relay (cross-machine peer messaging, no cloud); also guided setup, network binding, pairing status and the local trusted-peers list (`trust list` / `add` / `remove`) |
+| `/credo:peer-remote` | Connect a cloud agent (e.g. a ChatGPT agent) to your Claude Code sessions as a peer: MCP server behind Tailscale Funnel with OAuth pairing and mTLS; `setup`, `start`, `stop`, `status`, `revoke`, `info`, `agent`, `wake`, `import-state` - see [Credo Remote Agent Bridge](./Credo-Remote-Bridge) |
 
 Skills and hooks are auto-discovered by Claude Code from the `skills/` and `hooks/` directories, so only the commands are declared in the manifest.
 
@@ -305,6 +306,10 @@ Two robustness rules of the relay:
 
 - **Delivery only to live descriptors.** After a crash or resume the registry can hold several descriptors of one session (a dead process with an old socket path next to the live one). The relay delivers only to descriptors whose process is alive (start time and pid namespace match), newest first, tries the next live one when an inject fails before any bytes were sent, never retries after a partial send (no double delivery), and logs the chosen descriptor. With no live descriptor it logs a clear drop reason. Descriptor files are never modified.
 - **Windows tools under WSL without fixed paths.** If a WSL session's PATH has lost the Windows directories (for example after a WSL crash), the relay and its autostart hook still find `powershell.exe` and `cmd.exe`. Under WSL only, they search `Windows/System32` (case-insensitive) on every mounted Windows drive listed in `/proc/mounts` and below the automount root from `/etc/wsl.conf`, so any mount root and drive letter works, and the system drive is preferred. If the tool cannot be found at all, the reason for the disabled LAN side names it and the PATH fix.
+
+## Remote Agent Bridge
+
+`/credo:peer-remote` (`scripts/credo-remote-bridge.py`, off by default) connects a cloud agent that can only act through its chat - for example a ChatGPT agent with a custom plugin - to this machine's Claude Code sessions as a normal credo peer. It is a small MCP server with exactly three tools (`list_sessions`, `send_message`, `wait_replies`), published through Tailscale Funnel, with OAuth 2.1 pairing in an owner-opened window, mTLS against OpenAI's connector CA, rate limits, an audit log, a verified kill switch (`stop`) and an optional private GitHub wake channel. Setup, tools, message kinds, security and threat model, troubleshooting and config: [Credo Remote Agent Bridge](./Credo-Remote-Bridge).
 
 ## Peer Check
 
