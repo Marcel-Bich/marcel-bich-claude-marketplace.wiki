@@ -292,6 +292,7 @@ An MCP server cannot wake a ChatGPT agent, but the agent can trigger on GitHub p
 
 **mTLS with the OpenAI client certificate**
 
+- Port 443 only: ChatGPT connectors reach MCP servers only on the default HTTPS port 443. A connector URL with another port (8443, 10000) fails at creation. Funnel ports are per Tailscale node, so a second MCP server for the same agent needs its own node.
 - Funnel forwards raw TCP (`tailscale funnel --bg --yes --proxy-protocol=2 --tcp=443 tcp://127.0.0.1:<port>`). The bridge terminates TLS itself with the `tailscale cert` certificate, renewed automatically about 30 days before it expires.
 - Tool calls (POST `/mcp`) need a client certificate verified against OpenAI's published connector CA chain only (shipped in `scripts/remote-bridge-ca/`) with the SAN `mtls.prod.connectors.openai.com`, else 403. The leaf is never pinned. Discovery and the consent page work without one (your browser has no client certificate).
 - Whether ChatGPT also presents the certificate on `/token` is recorded in the audit log (`mtls` field). Once confirmed, `remote.bridge.mtls_token: true` requires it there too.
