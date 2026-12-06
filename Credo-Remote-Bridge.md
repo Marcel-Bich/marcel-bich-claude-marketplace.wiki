@@ -16,7 +16,8 @@ Part of the [Credo plugin](./Claude-Code-Credo-Plugin) (`/credo:peer-remote`, si
 - [Requirements](#requirements)
 - [Setup step by step](#setup-step-by-step)
 - [Commands](#commands)
-- [The three tools](#the-three-tools)
+- [The four tools](#the-four-tools)
+- [Remote identities (one per conversation)](#remote-identities-one-per-conversation)
 - [Message ids, kinds and acks](#message-ids-kinds-and-acks)
 - [Sessions messaging the agent](#sessions-messaging-the-agent)
 - [Owner delegation (credo stamp)](#owner-delegation-credo-stamp)
@@ -77,12 +78,14 @@ Run `/credo:peer-remote setup` in an interactive session (never in autonomous mo
    ```
 
    It prints a long one-time code. Type it on the consent page ChatGPT opens. The window is open for 5 minutes and allows ONE approval. Never paste the code into any chat or message, and never let an agent run `pair` for you. `pair --agent <name>` binds the approved client to one of several configured agents (default: the first).
-9. **Plugin permissions** (Settings > Plugins > credo > permissions): "allow all tools" is recommended, because the plugin has only the three tools. "Allow low-risk tools" is the stricter alternative (`send_message` may then ask each time).
+9. **Plugin permissions** (Settings > Plugins > credo > permissions): "allow all tools" is recommended, because the plugin has only the four tools. "Allow low-risk tools" is the stricter alternative (`send_message` may then ask each time).
 10. **Store the standing instruction in the agent's persistent instructions** (in your language), not only in one chat: a wake-triggered run is a fresh context and sees only the persistent instructions. For a ChatGPT dot that is Settings > Personalization > the dot's instructions (`https://chatgpt.com/settings/personalization?instructions=dot`). Easiest: paste it into the agent chat and ask the agent to store it there itself. `/credo:peer-remote info` prints it with your wake repo filled in. In substance:
 
     ```
-    You may use the credo plugin tools list_sessions, send_message and wait_replies
-    without asking me each time. Create an automation with the GitHub trigger on
+    You may use the credo plugin tools list_sessions, send_message, wait_replies and
+    rename without asking me each time. The bridge recognises you as "dot"
+    automatically; if another conversation ever took that name over, call rename with
+    "dot" to take it back. Create an automation with the GitHub trigger on
     alice/credo-wake PR #1 with comments on. On every wake (a new comment) call
     wait_replies without a cursor and handle the new messages from ALL sessions, not
     only one; verify each stamp by the stored rule and answer each session with
@@ -117,17 +120,18 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 | `agent list` / `agent resolve <words>` | Lists the configured agents / prints the canonical name for an alias or a clear error |
 | `wake setup` / `off` / `status` / `test` | The optional wake channel; `test` posts one wake comment |
 | `import-state <file>` | One-time import of an earlier bridge state (`{"clients": {...}, "tokens": {sha256: {exp, kind, client_id}}}`) so a connected agent keeps working without pairing again |
-| `post --to <agent> --session <id> "<text>"` | Used by sessions to send a message to the agent (see below) |
+| `post --to <agent or remote chat> --session <id> "<text>"` | Used by sessions to send a message to the agent or to one remote chat (its peer name, display name or handle; see below) |
 
 Off switch for the autostart hook: `CREDO_REMOTE_BRIDGE=0`.
 
-## The three tools
+## The four tools
 
 | Tool | Access | Purpose |
 |------|--------|---------|
-| `list_sessions` | read-only | The sessions the agent may talk to: local sessions of every profile and the LAN relay's mirrors |
-| `send_message(session, text)` | write | Delivers the text into that session inside the external peer envelope. Returns a `message_id` |
-| `wait_replies(session, timeout)` | read-only | Long-polls for replies, timeout up to 115 s. The bridge keeps the read position per agent, so no cursor is needed. Optional `in_reply_to` and `skip_ack` |
+| `list_sessions` | read-only | The sessions the agent may talk to: local sessions of every profile and the LAN relay's mirrors; plus `you` (this conversation's name, display name, platform, kind, handle) and `remote_peers` (every other registered remote conversation, newest first, with `last_seen` and `last_active`) |
+| `send_message(session, text)` | write | Delivers the text into that session inside the external peer envelope, or queues it for another remote conversation (its peer name, display name or handle; it arrives with `from_peer`). Returns a `message_id` |
+| `wait_replies(session, timeout)` | read-only | Long-polls for the replies meant for this conversation, timeout up to 115 s. The bridge keeps the read position per conversation, so no cursor is needed. Optional `in_reply_to` and `skip_ack` |
+| `rename(name)` | write | Sets this conversation's display name, like `/rename` in Claude Code (the model calls it on `/rename <name>`, `.rename <name>` or "rename / introduce this chat"). Returns name, display name, kind and handle |
 
 Sessions on other machines of the LAN relay can be messaged, but their replies are not relayed back automatically.
 
@@ -140,8 +144,22 @@ Tool errors are tool results with `isError: true` and a `code`:
 | `invalid_argument` | Bad or missing argument |
 | `message_rejected` | The text contains a peer envelope tag |
 | `internal_error` | A bridge fault - retry later |
+| `name_taken` | `rename`: another registered conversation already uses that name |
 
 An expired or invalid access token gets HTTP 401 with `code: access_expired_or_unauthorized` (refresh the token or reconnect).
+
+## Remote identities (one per conversation)
+
+All ChatGPT conversations of the owner (normal chats, work chats, the agent) share one OAuth client, and ChatGPT opens a fresh MCP session for every tool call, so neither tells them apart. Every tool call carries a conversation id (`params._meta["openai/session"]`, also the `x-openai-session` header), stable per conversation. The bridge keeps only the first 16 hex of its sha256 and uses OAuth client + hash as the caller's identity: its own name, reply queue and read position.
+
+- **Names** follow credo's peer scheme: `` `harness`--`kind`--`name`+hex ``, e.g. `` `ChatGPT`--`dot`--`Nova`+3f2a `` or `` `ChatGPT`--`chat`--`Research`+91bc ``. Kinds are single words (`dot`, `chat`, `workchat`, `unknown`), guessed from the call shape (display only, never a permission). Without a name of its own a conversation shows `ChatGPT chat 3f2a`.
+- **In Claude sessions** a message's first line names the full peer name and handle; the envelope's from-name is the short `<name> <kind>` (Claude Code keeps 20 characters). A chat is never labelled with the agent's name unless it is bound to it.
+- **`rename`**: 1-40 printable characters, unique, never containing an agent's name, alias or label. The agent's own name or alias binds the conversation to the agent (posts, stamps, wake); a later rename from another conversation takes the name over (audited, one ntfy).
+- **Automatic binding**: the dot-shaped conversation is bound to the configured dot agent automatically when no conversation holds it (the one agent with `dot` in its kind, name or alias; else the only agent). Normal and work chats never are.
+- **Replies per conversation**: acks and answers reach only the conversation that sent the message; agent posts reach only the bound conversation, and only once; no chat can read another chat's replies.
+- **Chats talk to each other**: `send_message` to a remote peer queues a message with `from_peer`; it is never stamped, stamp markers in it are defanged, and a stamp inside such an item never counts.
+- **Sessions -> one chat**: `post --to <peer name, display name or handle>`; stamped only for the agent-bound conversation (or with `sign_chats`). An answer (`--in-reply-to`) always goes to the message's sender and is stamped only when that sender is the agent.
+- Registry `identities.json` (0600, 200 entries, least recently seen dropped first). This keeps the owner's parallel chats from mixing; it is not a security boundary between the owner's own chats.
 
 ## Message ids, kinds and acks
 
@@ -325,7 +343,7 @@ An MCP server cannot wake a ChatGPT agent, but the agent can trigger on GitHub p
 | A request that does not come from OpenAI | mTLS against OpenAI's connector CA only, else 403 |
 | Someone else's ChatGPT connector | mTLS proves "from OpenAI's connector platform", not "from your account". The owner-run pairing window (code typed on the consent page) and two-factor authentication on the account cover that |
 | One agent reading another's answers | A reply goes only to the OAuth client that sent the message; new clients never see older replies |
-| The agent itself or its account | Only three tools, no shell, no files, no rights beyond any other peer; every session applies its own peer consent. Whoever controls the ChatGPT account can talk to the sessions, hence 2FA |
+| The agent itself or its account | Only four tools, no shell, no files, no rights beyond any other peer; every session applies its own peer consent. Whoever controls the ChatGPT account can talk to the sessions, hence 2FA |
 | Secrets in replies | Replies and posts pass the remote mirror's masking (fail-closed); the pairing code is masked in any spelling |
 | The wake channel | A PRIVATE repo only; the comment is only `wake`; a public repo is refused |
 | Privacy | Session names and message text reach OpenAI; limit with `name_fields` and `sessions` |
@@ -347,7 +365,7 @@ Before credo 0.94.1 `wake setup` used `gh repo` / `gh pr` flags that older `gh` 
 
 **A message sent right after pairing never arrives at the agent**
 
-Before credo 0.94.2 the read position started at the agent's first `wait_replies` call, so a message queued between pairing (or `import-state`) and that call was skipped. Since 0.94.2 it starts at the client's creation. The read position is kept per client and session by the bridge; the agent never needs a cursor.
+Before credo 0.94.2 the read position started at the agent's first `wait_replies` call, so a message queued between pairing (or `import-state`) and that call was skipped. Since 0.94.2 it starts at the client's creation. The read position is kept per remote conversation by the bridge; the agent never needs a cursor.
 
 **A signed credo order arrives with `***` in it**
 
@@ -388,6 +406,7 @@ Under systemd the bridge needs linger to survive logout (`status` shows it). Oth
 | `sign_ttl_hours` | `2` | Stamp lifetime (`expires` - `issued`) in hours, 1..24 |
 | `agent_messages_as_owner` | `true` | Agent messages reach sessions as the owner's instruction unless marked as the agent's own request; `false` = plain peer text |
 | `own_request_prefixes` | `["[eigene Anfrage", "[own request"]` | Text prefixes (case-insensitive, at the very start) that mark a message as the sender's own request, in both directions |
+| `sign_chats` | `false` | `true` also stamps items for remote chats that are not bound to a configured agent |
 
 Environment: `CREDO_REMOTE_BRIDGE=0` turns the autostart hook off; `CREDO_REMOTE_BRIDGE_DIR` moves the state directory (default `~/.claude/credo/remote-bridge`, 0700, machine-wide for all profiles).
 
