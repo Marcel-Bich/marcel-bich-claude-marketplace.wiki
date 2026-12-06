@@ -311,6 +311,8 @@ Two robustness rules of the relay:
 
 `/credo:peer-remote` (`scripts/credo-remote-bridge.py`, off by default) connects a cloud agent that can only act through its chat - for example a ChatGPT agent with a custom plugin - to this machine's Claude Code sessions as a normal credo peer. It is a small MCP server with exactly four tools (`list_sessions`, `send_message`, `wait_replies`, `rename`), published through Tailscale Funnel, with OAuth 2.1 pairing in an owner-opened window, mTLS against OpenAI's connector CA, rate limits, an audit log, a verified kill switch (`stop`) and an optional private GitHub wake channel. Setup, tools, message kinds, security and threat model, troubleshooting and config: [Credo Remote Agent Bridge](./Credo-Remote-Bridge).
 
+Optionally, a second bridge in the role `mailbox` runs on an always-on device (a NAS or mini server with Docker and Tailscale), so remote chats can still reach each other and leave messages for Claude Code sessions while the PC is off: [Always-on mailbox (optional)](./Credo-Remote-Bridge#always-on-mailbox-optional).
+
 ## Peer Check
 
 A peer that is missing from `ListAgents` is **not** necessarily down. `ListAgents` only reads the current profile's registry. A Codex session appears there only as a LAN relay mirror (it disappears while the Codex relay or the credo relay is down), a session of another profile only through the peer bridge, and a session whose descriptor is gone not at all - while the process may keep running in its tmux pane. credo's rule is therefore to never report a peer as down only because `ListAgents` does not show it, and to run the peer check first.
