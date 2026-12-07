@@ -42,6 +42,7 @@ ChatGPT agent  --HTTPS + mTLS-->  Tailscale Funnel (raw TCP, PROXY v2)
 
 - A message from the agent arrives in a session inside the external peer envelope, exactly like a message from any other credo peer. The session applies its own peer consent.
 - A session's final reply to a bridge message is captured by the Stop hook (`credo-remote-mirror.sh`), masked with the remote mirror's secret filter and queued for the agent. It keeps the same registered peer names readable as `post` (see [Sessions messaging the agent](#sessions-messaging-the-agent)): the bridge writes them to `known-names.json` (0600, next to `identities.json`) whenever the registry or the session list changes, and the hook reads that file with one jq call; a missing or broken file means the plain masking.
+- Whatever a session really sends to a remote peer (a captured reply or a `post`) is shown in that session's terminal as a hook message with the exact masked text (see [Sent echo](#sent-echo)).
 - Once started, the bridge starts again with every Claude Code session start (SessionStart hook, `ensure`), also after plugin updates, until you run `stop`.
 
 ## Requirements
@@ -125,7 +126,7 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 | `import-state <file>` | One-time import of an earlier bridge state (`{"clients": {...}, "tokens": {sha256: {exp, kind, client_id}}}`) so a connected agent keeps working without pairing again |
 | `mailbox-setup <folder> [--name <node>] [--force]` | Writes the deployment folder for the optional [always-on mailbox](#always-on-mailbox-optional) and creates the shared federation secret. PC only |
 | `mailbox-link <url> [--secret-file <file>]` / `mailbox-link --off` | Links this PC bridge to a mailbox's sync URL (federation) or unlinks it. PC only |
-| `post --to <agent or remote chat> --session <id> "<text>"` | Used by sessions to send a message to the agent or to one remote chat (its peer name, display name or handle; see below). Prints the message id and when the target chat last polled |
+| `post --to <agent or remote chat> --session <id> "<text>"` | Used by sessions to send a message to the agent or to one remote chat (its peer name, display name or handle; see below). Prints the message id and when the target chat last polled; the session's terminal then shows what was sent ([Sent echo](#sent-echo)) |
 
 Off switch for the autostart hook: `CREDO_REMOTE_BRIDGE=0`.
 
@@ -133,7 +134,7 @@ Off switch for the autostart hook: `CREDO_REMOTE_BRIDGE=0`.
 
 | Tool | Access | Purpose |
 |------|--------|---------|
-| `list_sessions` | read-only | The sessions the agent may talk to: local sessions of every profile and the LAN relay's mirrors; plus `you` (this conversation's name, display name, platform, kind, handle), `remote_peers` (every other registered remote conversation, newest first, with `last_seen` and `last_active`), `bridge_version` and `tools` (the tool names the bridge offers now, see [Troubleshooting](#troubleshooting)) |
+| `list_sessions` | read-only | The sessions the agent may talk to: local sessions of every profile and the LAN relay's mirrors; plus `you` (this conversation's name, display name, platform, kind, handle), `remote_peers` (every other registered remote conversation, newest first, with `last_seen` and `last_active`), `bridge_version` and `tools` (the tool names the bridge offers now, see [Troubleshooting](#troubleshooting)). The agent bound on both bridges (the dot) is listed once, with `origin`, `fallback` and `bridges` (see [One name per chat](#one-name-per-chat-on-both-connectors)). On the mailbox also `pc_online`, `pc_last_seen`, `pc_last_seen_at` and `pc_note` (see [Always-on mailbox](#always-on-mailbox-optional)) |
 | `send_message(session, text)` | write | Delivers the text into that session (its full name, its own name such as `acme-task`, or its session id; one local session wins over LAN mirrors of the same name, otherwise an ambiguous name, or one that is also a remote peer's name, is refused with the matching names; `wait_replies` resolves `session` the same way) inside the external peer envelope, or queues it for another remote conversation (its peer name, display name or handle; it arrives with `from_peer`). Returns a `message_id` |
 | `wait_replies(session, timeout)` | read-only | Long-polls for the replies meant for this conversation, timeout up to 115 s. The bridge keeps the read position per conversation, so no cursor is needed. Optional `in_reply_to` and `skip_ack` |
 | `rename(name)` | write | Sets this conversation's display name, like `/rename` in Claude Code (the model calls it on `/rename <name>`, `.rename <name>` or "rename / introduce this chat"). A name is unique across the PC and the mailbox bridge. Returns name, display name, kind and handle |
@@ -204,7 +205,7 @@ Every item `wait_replies` returns has its own `message_id`, a `kind` and, when i
 
 ### Read receipts
 
-When a chat fetches an item with `wait_replies`, its sender gets one short receipt of the form "msg <id> from <sent date time>, fetched <date time>". The reader is named by handle and a short cleaned name.
+When a chat fetches an item with `wait_replies`, its sender gets one short receipt of the form "msg <id> from <sent date time>, fetched <date time>". The reader is named by handle and a short cleaned name. The times are the local time of the bridge that writes the receipt, with the zone (e.g. `2026-01-02 15:04:05 CET`); the structured `receipts` fields `sent` and `fetched` stay UTC. The `receipts` command and the `post` notes show local time with the zone too.
 
 - **To another chat** as an item of kind `receipt` (`receipts` lists the lines, `from_peer` the reader), across the federation too.
 - **To a session it is silent.** Every item the session sent counts, namely a `post` (which prints `msg <id>`), an automatic reply captured by the Stop hook, and the ack or error for its message. The PC bridge stores the receipt in `receipts.json` (the newest 500) and never injects it on its own, so it costs no turn. `credo-remote-bridge.py receipts [--session <id> | --all]` lists them, `status` counts them, and the next real delivery into that session (a message or a bridge notice) carries the ones not shown yet as a short block at its end (at most 20 lines plus a count). The block says it is not an owner instruction.
@@ -222,6 +223,33 @@ credo-remote-bridge.py post --to Nova --session <session id> "<text>"
 Add `--in-reply-to <message_id> --kind result|error|question|progress` to answer one of the agent's messages. `post` prints where the item really goes: `post: queued for <canonical name> (msg <id>)` for a reply or post to a chat, the agent's name only when it goes to the agent. It also prints when the target chat last polled (`the chat last polled 14h ago; it reads this on its next wait_replies`), because a chat only sees a message when it polls; the message id is what a later [read receipt](#read-receipts) names. `post` passes the exact peer names it knows (registered remote conversations, exposed sessions) to the secret filter, which keeps exactly those strings where they stand alone (not glued to a longer run), also a long name with a digit (an exact registered name cannot leak an unknown secret, and `rename` refuses credential-like names); nothing else is exempt. The display names conversations chose with `rename` (e.g. `acme-conversation-with-long-name-alpha1`) are passed as a second list that is exempt from the long-run rule only: they are hidden after the token and credential rules ran, so a name can never shield a secret from them. The agent's messages arrive in the session as peer messages from `<name> - <kind>`, for example `dot - ChatGPT dot` (the peer envelope keeps only letters, digits, space, `.`, `_`, `-`).
 
 Posts pass the same secret masking as replies. A signed `credo-order v1` block (payload plus SSH signature) is delivered byte for byte so the agent can verify it; its free text is still checked, and a signed order holding secret-like text is refused instead of being altered.
+
+### Sent echo
+
+Whatever a session really sends to a remote peer is shown in its own terminal as a hook message. This is done by hooks, deterministically, and is not left to the model. Two paths lead to it:
+
+- **Reply capture.** When the Stop hook captures the session's final reply to a bridge message and queues it, the same hook run shows the masked reply (kind `reply`).
+- **`post`.** A `PostToolUse` hook on `Bash` (and `PostToolUseFailure`, for a Bash call that fails after the post, e.g. a later command on the same line) reads the post's `post: queued for <peer> (msg <id>)` or `post: msg <id>; ...` line from the command output. `post` leaves the masked text it sent in `sent/<msg id>.json` in the bridge directory (0600); the hook shows it once and removes the file. Nothing is shown for a failed post.
+
+The block looks like this (Claude Code puts the hook name and "says:" in front of it):
+
+```
+── sent ──────────────────────────────
+To:    dot (message)
+Time:  Jan 02 15:04 CET
+ID:    0123456789abcdef
+──────────────────────────────────────
+<the exact text that left, after masking>
+(12 more lines)
+──────────────────────────────────────
+```
+
+- `To` names the peer and the kind, `Time` is the local time with the zone, `ID` is the msg id a later [read receipt](#read-receipts) names.
+- The text is exactly what left (after the secret masking), without any line prefix, so it can be copied as is.
+- Long texts are cut after 40 lines and end with "(N more lines)". `CREDO_REMOTE_SENT_MAX_LINES` sets another limit.
+- Only the posting session shows it. A `post` whose `--session` is another session id is not shown in the session that ran the command.
+
+**Limits.** The hook sees only the output of the Bash call itself. A `post` run in the background, or a call whose output is cut before the `post:` line, shows no echo; its trace file is pruned after a day.
 
 ## Owner delegation (credo stamp)
 
@@ -352,7 +380,8 @@ The role is `remote.bridge.role` (`pc` or `mailbox`, env `CREDO_REMOTE_BRIDGE_RO
 - **Shared secret.** `mailbox-setup` creates a 64 hex secret, stored 0600 on both sides, compared in constant time, failed tries rate limited. Optional extra check `federation_peer_login` on the mailbox, which requires the `Tailscale-User-Login` header tailscaled sets to match your login.
 - **Chats on both sides.** Each side lists the other side's remote chats in `remote_peers` with `via` (`pc` or `mailbox`). `send_message` to such a chat relays it (`queued: true`); the receiver gets it with `from_peer.via`.
 - **Sessions through the mailbox.** The mailbox lists the PC's sessions (`machine: pc`, `online`, `delivery`). A message to one is queued (`queued: true`); the PC delivers it within seconds, and the sender gets the `ack`, the session's answers and errors as usual, with `via: pc`.
-- **While the PC is off** the mailbox keeps the last session list (`online: false`, `delivery: queued until the pc is back`) and queues messages for those sessions; the PC delivers them when it is back. After `queue_ttl_hours` (24) the sender gets an `error` item instead; at most `queue_max` (200) messages wait, beyond that `send_message` returns the code `queue_full`. Expired chat-to-chat relays give their sender an `error` item too. The PC's chats are not listed on the mailbox while the PC is off, and the mailbox's chats are not listed on the PC while the mailbox is down; nothing else changes.
+- **How fresh the PC is.** `list_sessions` on the mailbox shows `pc_online`, `pc_last_seen` ("12 s ago", "7 min ago" or `never`) and `pc_last_seen_at` (local time with the zone). The PC counts as online for 45 s after its last sync (a healthy PC syncs back to back and every long poll of at most 25 s refreshes it; the 45 s also absorb one failed exchange and the first backoff steps), so `pc_online` turns false within a minute after the PC stops.
+- **While the PC is off** the mailbox keeps the last session list (`online: false`, `delivery: queued until the pc is back`, `status: pc offline` with the snapshot's status in `last_known_status`, never a live busy or idle; `pc_note` says the rows are the last known state) and queues messages for those sessions; the PC delivers them when it is back. After `queue_ttl_hours` (24) the sender gets an `error` item instead; at most `queue_max` (200) messages wait, beyond that `send_message` returns the code `queue_full`. Expired chat-to-chat relays give their sender an `error` item too. The PC's chats are not listed on the mailbox while the PC is off, and the mailbox's chats are not listed on the PC while the mailbox is down; nothing else changes.
 - **At most once.** Every message and item has an id. The mailbox drops what the PC confirmed and ignores item ids it applied before; the PC ignores message ids it applied before. Each sync call carries at most 1 MiB and 100 items per direction; a single item too big for one call is cut and marked `cut`, so nothing blocks the queue.
 - **Renewed mailbox state.** The mailbox sends a random epoch id with every answer. A fresh or broken mailbox state gets a new epoch and the PC resets its cursor; `mailbox-link` to another URL resets it too.
 - **Trust.** A session message that came through the mailbox says so in its header and never counts as the owner's instruction, whatever `agent_messages_as_owner` says. Items going to the mailbox are never stamped and stamp marker lines in them are defanged, so a signed order never leaves the PC.
@@ -374,10 +403,20 @@ Local commands run on the PC; the device, tailnet and Docker steps are yours. Pu
 5. **On the device:** Copy the folder, `chown -R 10001:10001 data`, `docker compose up -d --build`. The node appears as `<node>.<tailnet>.ts.net`; remove the key from `ts.env` afterwards.
 6. **Firewall, as root on the device:** `sh docker-user-firewall.sh apply`, and again after every reboot (also `remove`, `status`). Docker alone does not keep the containers away from the LAN and the device itself (shares, web UI, other services), and the tailnet policy covers only tailnet traffic. The script drops traffic from the containers' subnet to private, link-local, CGNAT, reserved and multicast ranges and to the device itself, and leaves only outbound internet (Tailscale control and DERP, the GitHub API). DNS goes to public resolvers set on the sidecar, because a LAN resolver is dropped too. Check from inside the bridge container that a lookup of `api.github.com` works and that a connection to the device's LAN address on port 445 times out. If the template subnet collides with an existing Docker network, change it in `compose.yaml` and as `SUBNET` in the script. IPv6 is off on that network; enabling it needs ip6tables rules.
 7. **Link on the PC:** `/credo:peer-remote mailbox-link https://<node>.<tailnet>.ts.net:8443` (`--secret-file <file>` if the secret lives elsewhere). The running PC bridge picks it up within seconds; `status` shows a `federation:` line (last sync, mailbox peers, errors). `mailbox-link --off` unlinks.
-8. **ChatGPT:** Add a second connector `https://<node>.<tailnet>.ts.net/mcp` with the same settings as the PC connector, and pair it with the mailbox's own code. Run it yourself, never through an agent: `docker compose exec bridge python3 /opt/credo/scripts/credo-remote-bridge.py pair`.
+8. **ChatGPT:** Add a second connector `https://<node>.<tailnet>.ts.net/mcp` with the same settings as the PC connector, and pair it with the mailbox's own code. Run it yourself, never through an agent: `docker compose exec bridge python3 /opt/credo/scripts/credo-remote-bridge.py pair`. For chats that must work always-on, enable only the mailbox connector in them. A failing PC connector (PC off) is not shown to the ChatGPT model (measured), so a chat with both connectors does not switch to the mailbox by itself.
 9. **Wake channel (recommended, opt-out):** offered by default during setup and skipped only when you decline; without it the agent (e.g. the dot) cannot be woken while the PC is off. `mailbox-setup` copies the PC's wake config (same private repo and PR; run `wake setup` on the PC first if there is none). Put a fine-grained GitHub personal access token for that one repo (pull requests: read and write) into `data/wake-token` (0600, owner uid 10001). The mailbox then posts and deletes the `wake` comments through the GitHub REST API (no `gh` there); `wake test` inside the container checks it. `wake setup` stays a PC command.
 
 Inside the container the bridge gets its certificate and host name from the sidecar's LocalAPI socket (`ts_socket`), so it needs no Tailscale CLI.
+
+**Local times on the mailbox.** The python alpine image has no tzdata, so `mailbox-setup` writes the PC's zone into the bridge container's environment in `compose.yaml` as a POSIX `TZ` string (the footer line of the PC's `/etc/localtime`, else a POSIX `$TZ`; none means UTC). Times on the mailbox (receipts, `pc_last_seen_at`) are then in the PC's local time; machine fields stay UTC.
+
+**Updating the mailbox** to a new credo version:
+
+1. On the PC run `mailbox-setup <folder> --force`. It rewrites the templates (`compose.yaml`, `Dockerfile` and the other template files) and keeps the secret, so put the image digest pins from setup step 4 back in.
+2. Copy the whole `credo/` folder to the device again, including its hidden `.claude-plugin` folder.
+3. On the device run `docker compose up -d --build` AND `docker compose restart bridge`. The scripts are a read-only mount, not part of the image. When only the scripts changed, `up -d --build` sees nothing to rebuild and the running bridge keeps the old code until the restart.
+4. A changed `compose.yaml` (for example its `TZ` line) needs `docker compose up -d`, which re-creates the container; a restart alone keeps the old environment.
+5. Check `bridge_version` in the mailbox's `list_sessions`. `mailbox-setup` also writes the version next to the scripts (`credo/scripts/credo_version.py`, read before `plugin.json`), so the mailbox reports its own version even after a copy without the hidden folder.
 
 **Residual risks.**
 
@@ -389,7 +428,7 @@ Inside the container the bridge gets its certificate and host name from the side
 
 **Current limits.**
 
-- `post --to <remote chat>` from a session also reaches a chat that exists only on the mailbox (by peer name, display name or handle; a name that fits chats on both sides or several mailbox chats is refused as ambiguous, use the handle). It travels over the federation, never stamped; if the mailbox is unreachable it waits in a bounded queue on the PC (same cap and lifetime as the mailbox queue) and `post` says honestly whether it was delivered or queued. A configured agent name always resolves to the agent on the PC. The mailbox must run a credo version that supports this (update with `mailbox-setup --force`, copy the folder again, `docker compose up -d --build`).
+- `post --to <remote chat>` from a session also reaches a chat that exists only on the mailbox (by peer name, display name or handle; a name that fits chats on both sides or several mailbox chats is refused as ambiguous, use the handle). It travels over the federation, never stamped; if the mailbox is unreachable it waits in a bounded queue on the PC (same cap and lifetime as the mailbox queue) and `post` says honestly whether it was delivered or queued. A configured agent name always resolves to the agent on the PC. The mailbox must run a credo version that supports this (see [Updating the mailbox](#always-on-mailbox-optional) above).
 - Not yet verified on a real device: Funnel raw TCP with PROXY v2 in userspace mode inside the container, and the LocalAPI certificate call. If the hardened sidecar does not start, check its log before relaxing anything; never add `NET_ADMIN` or `/dev/net/tun`.
 
 ### One name per chat on both connectors
@@ -402,7 +441,8 @@ One ChatGPT conversation that has both connectors (PC bridge and credo-mailbox) 
 - **The link record** (PC handle, mailbox handle, name, version, time) is owned by the PC and sent to the mailbox in every exchange; the mailbox keeps a copy in its `identities.json` (a renewed `fed-mailbox.json` epoch does not touch it), and records the PC no longer has are dropped there. A link whose mailbox identity the mailbox no longer lists for 3 syncs is dropped on the PC (the PC chat keeps its name).
 - **Versioned renames.** Renaming either linked identity renames both; only the last name of a chain counts and the earlier names are free again. Every rename raises the link's version (counter plus time). When both sides renamed while apart, the higher version wins (counter first, then time); a real tie goes to the mailbox. The PC refuses a name from the mailbox that is a configured agent's name, a taken PC name or not a valid name; it keeps its own name with a higher version and the mailbox follows. The side that changed is told once on its next tool call (`notice`: "your name is now X").
 - **Conflicts.** When two different chats took the same name while the bridges could not see each other, the earlier name wins and the later chat loses its name and is told on its next call (`notice` plus the `name_required` refusal with the taken names). The PC keeps a name it set while the mailbox was reachable. On an upgrade, chats already carrying the same name on both bridges without a link keep it only on the PC side; the mailbox chat is told to rename or link.
-- **Routing (mailbox first).** Normal chats use the always-on mailbox connector first, the PC connector is the fallback. `post --to <linked chat>` and `send_message` from a PC chat to a linked chat go through the mailbox while the PC reaches it (and the mailbox takes posts), else to the chat's PC identity (`post` says "pc fallback"). An answer (`--in-reply-to`) goes back the way the message came. The dot stays PC first (stamped owner orders); the mailbox is only its fallback while the PC is off, and nothing through it is a stamped order. The tool list names each connector's role, and PC results for a linked normal chat carry a `hint` to use the credo-mailbox connector first (the dot gets the opposite hint on the mailbox). When the PC is off its connector cannot answer at all; the tool descriptions tell the model to use the credo-mailbox connector then.
+- **Routing (mailbox first).** Normal chats use the always-on mailbox connector first, the PC connector is the fallback. `post --to <linked chat>` and `send_message` from a PC chat to a linked chat go through the mailbox while the PC reaches it (and the mailbox takes posts), else to the chat's PC identity (`post` says "pc fallback"). An answer (`--in-reply-to`) goes back the way the message came. The dot stays PC first (stamped owner orders); the mailbox is only its fallback while the PC is off, and nothing through it is a stamped order. The tool list names each connector's role, and PC results for a linked normal chat carry a `hint` to use the credo-mailbox connector first (the dot gets the opposite hint on the mailbox). When the PC is off its connector cannot answer at all; the tool descriptions tell the model to use the credo-mailbox connector then. These hints only help when a call succeeds. A failing PC connector is not shown to the ChatGPT model (measured), so it does not switch to the mailbox by itself. For chats that must work always-on, enable only the mailbox connector in them; that is the reliable setup.
+- **The dot is listed once.** It never links, but it is bound to the same agent on both bridges, so the other bridge's row of that agent joins the row here in `list_sessions` (`origin` names this bridge, `fallback` holds `via`, `handle`, `last_seen` and `last_active` of the other one, `bridges` reads e.g. "pc, mailbox fallback"). The dot itself never sees its own row of the other bridge. Other bridges' rows carry `agent_bound` set to true for the agent.
 - **Agents on the mailbox.** The dot is the same agent on both bridges because the owner's config names it, not because a chat claims it. `mailbox-setup` copies the PC's agent definitions (name, kind, aliases; no secret, no stamp key) into `bridge.env`, and the PC sends them on every sync (validated, kept in `fed-mailbox.json`, also while the PC is off; a sync without them, from an older PC, keeps the last ones). The dot then binds on the mailbox by the same rules as on the PC (automatic binding of the dot-shaped conversation, rename to the agent's name or an alias). Stamping stays on the PC.
 - **The dot never links.** Linking is for normal chats. The dot (a conversation bound to a configured agent) has its name through the binding. It gets no link code, cannot link, and a link record never unbinds it; posts and messages to it never take the mailbox-first route. A linked chat that binds itself to an agent (rename to the agent's name, or the automatic dot binding) loses its link at once and is told so; a link never hands out a configured agent's name, and the PC drops a link whose mailbox identity is (now) bound to an agent.
 - **Older bridges.** Both bridges announce `caps` (`links`, `receipts`) in the exchange; an older bridge on the other side gets neither links nor receipts.
@@ -498,6 +538,14 @@ The wake-triggered run is a fresh context. If the stamp rule or the standing ins
 **A new tool or parameter is missing in ChatGPT after a credo update**
 
 ChatGPT keeps the tool list it loaded when the plugin was added or last refreshed; the bridge itself restarts with the new version on its own. After a credo update that adds or changes MCP tools, open the plugin/MCP settings, pick the connector and choose "Refresh tools" (German UI: "Tools aktualisieren"), then start a new chat (an open chat keeps the old list). A chat can check it itself: `list_sessions` returns `bridge_version` and `tools`; a tool listed there but missing from its own tool list means the refresh is still due.
+
+**The mailbox still runs the old code after an update, or reports `bridge_version` "unknown"**
+
+The scripts are a read-only mount, so `docker compose up -d --build` alone keeps the old code running when only the scripts changed. Run `docker compose restart bridge` after copying the new `credo/` folder, and `docker compose up -d` when `compose.yaml` changed. An older `mailbox-setup` wrote the version only into the hidden `.claude-plugin` folder, so a copy without that folder made the mailbox report "unknown"; it now also writes `credo/scripts/credo_version.py` next to the scripts. See [Updating the mailbox](#always-on-mailbox-optional).
+
+**A chat on both connectors stops working while the PC is off**
+
+A failing PC connector is not shown to the ChatGPT model, so it does not switch to the mailbox by itself. For chats that must work always-on, enable only the mailbox connector.
 
 **A chat gets `name_required` on every tool**
 
