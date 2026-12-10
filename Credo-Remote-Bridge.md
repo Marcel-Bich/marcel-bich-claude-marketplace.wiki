@@ -60,7 +60,7 @@ Run `/credo:peer-remote setup` in an interactive session (never in autonomous mo
 1. **Check Tailscale.** `tailscale status` must show the device online.
 2. **Know what is exposed.** Session names (harness, network, device, user, profile, session caption) reach the agent's provider (OpenAI). All sessions are exposed by default; see [Session names](#session-names-and-what-reaches-openai) to restrict this.
 3. **Name the agent.** Name (default `dot`), kind (for example `ChatGPT dot`) and optional aliases (for example `Nova`). They go into the global credo config, see [Agent names and aliases](#agent-names-and-aliases). Check with `credo-remote-bridge.py agent list`.
-4. **Start the bridge.** `/credo:peer-remote start` turns on the enabled marker, gets the certificate, starts the server and the Funnel forward. On error it prints a hint (operator, Funnel, HTTPS certificates).
+4. **Start the bridge.** `/credo:peer-remote start` turns on the enabled marker, gets the certificate, starts the server and the Funnel forward. On error it prints a hint (operator, Funnel, HTTPS certificates). `start` (and `status`) also check the MTU of the default-route interface (usually `eth0`) against `tailscale0`. If it has no room for the tailscale MTU plus about 80 bytes of WireGuard/UDP overhead, full-size packets over Funnel are lost and ChatGPT only sees `-32603`; the bridge then prints an `mtu: WARNING` line with the fix. Under WSL2 run `sudo ip link set dev eth0 mtu 1500` now, and make it permanent with a `[boot]` section in `/etc/wsl.conf` holding `command="ip link set dev eth0 mtu 1500"` (effective after `wsl --shutdown`). If `[boot]` already has a `command=` line, add `; ip link set dev eth0 mtu 1500` inside its quotes. The bridge prints the exact line, or a sudoedit hint for unusual `[boot]` spellings. 1500 assumes the Windows adapter allows it (PowerShell: `Get-NetIPInterface -AddressFamily IPv4 | Select InterfaceAlias,NlMtu`); if a VPN breaks afterwards, remove that line again. The bridge only warns: it never runs sudo or edits system files, and it starts anyway.
 5. **Turn on two-factor authentication** for the ChatGPT account. Whoever controls that account can talk to your sessions.
 6. **Wake channel (optional, recommended)** for an agent that should react to replies while you are away: `/credo:peer-remote wake setup`. See [Wake channel](#wake-channel-optional).
 7. **Add the plugin in ChatGPT:** Settings > Plugins > add a custom MCP server:
@@ -112,7 +112,7 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 
 | Action | What it does |
 |--------|--------------|
-| `status` (default) | Enabled, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger, and a `public path:` line (`ok`, `WARNING` or `BROKEN` with the timed-out public TLS handshakes and the last public MCP request; see [Troubleshooting](#troubleshooting)); `status --probe` also runs `funnel-check` |
+| `status` (default) | Enabled, an `mtu: WARNING` line when the MTU is too small, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger, and a `public path:` line (`ok`, `WARNING` or `BROKEN` with the timed-out public TLS handshakes and the last public MCP request; see [Troubleshooting](#troubleshooting)); `status --probe` also runs `funnel-check` |
 | `setup` | Guided setup (above), interactive only |
 | `start` / `stop` | Switch the bridge on (marker, certificate, server, Funnel) or off. `stop` is the verified kill switch |
 | `funnel-check [--host <name>]` | Connect through the PUBLIC Funnel address the way ChatGPT does (name resolved by the public resolver `probe_resolver`, then TLS and one HTTP request). Exit 0 ok, 1 timeout or error (with an MTU hint), 2 no verdict (only a tailnet address came back) |
@@ -518,7 +518,7 @@ reached), `bridge.log` shows `connection dropped: TLS handshake failed: TimeoutE
 tailnet the bridge answers at once, and a mailbox reached through DERP is not affected.
 
 Check:
-Run `funnel-check` (or `status --probe`). It connects through the public Funnel address
+`start` and `status` already check the most common cause (outer MTU below the tailscale MTU plus 80) and print an `mtu: WARNING` line with the exact fix commands; `funnel-check` prints the same lines after a TIMEOUT. Run `funnel-check` (or `status --probe`). It connects through the public Funnel address
 like ChatGPT does; `TIMEOUT - TCP connected, but the TLS handshake got no answer` confirms
 it.
 
