@@ -112,9 +112,10 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 
 | Action | What it does |
 |--------|--------------|
-| `status` (default) | Enabled, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger |
+| `status` (default) | Enabled, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger, and a `public path:` line (`ok`, `WARNING` or `BROKEN` with the timed-out public TLS handshakes and the last public MCP request; see [Troubleshooting](#troubleshooting)); `status --probe` also runs `funnel-check` |
 | `setup` | Guided setup (above), interactive only |
 | `start` / `stop` | Switch the bridge on (marker, certificate, server, Funnel) or off. `stop` is the verified kill switch |
+| `funnel-check [--host <name>]` | Connect through the PUBLIC Funnel address the way ChatGPT does (name resolved by the public resolver `probe_resolver`, then TLS and one HTTP request). Exit 0 ok, 1 timeout or error (with an MTU hint), 2 no verdict (only a tailnet address came back) |
 | `pair` | Opens the 5-minute pairing window. Run ONLY by the owner in his own terminal, never by an agent |
 | `revoke` | Drops every client and token at once (connect again with `pair`) and deletes the credo stamp key |
 | `sign-setup [--agent <name>]` | Creates the credo stamp key if missing and prints the public key, its fingerprint, the paste text for the agent's persistent instructions and the one-line grant for sessions (see [Owner delegation](#owner-delegation-credo-stamp)) |
@@ -508,13 +509,52 @@ One ChatGPT conversation that has both connectors (PC bridge and credo-mailbox) 
 
 ## Troubleshooting
 
+**`-32603` / TLS handshake timeout over Funnel**
+
+Symptom:
+Every tool call in ChatGPT fails with `-32603` (or the connector cannot be
+reached), `bridge.log` shows `connection dropped: TLS handshake failed: TimeoutError`, and
+`status` shows `public path: BROKEN - N TLS handshakes timed out since ...`. Over the
+tailnet the bridge answers at once, and a mailbox reached through DERP is not affected.
+
+Check:
+Run `funnel-check` (or `status --probe`). It connects through the public Funnel address
+like ChatGPT does; `TIMEOUT - TCP connected, but the TLS handshake got no answer` confirms
+it.
+
+Cause:
+The Funnel ingress reaches this machine over a DIRECT UDP (WireGuard) path, and that
+path loses packets above a certain size. Small packets (the ClientHello, pings) pass; the
+full-size TLS segments with the certificate are lost, so the handshake stalls. A typical
+case is WSL2: its `eth0` has a smaller MTU (for example 1280) than the Windows adapter
+behind it (1500), and `tailscale0` uses 1280 too. The encrypted outer packet is then about
+80 bytes larger than `eth0` allows and is dropped without an error. Compare `ip link` (the
+MTU of `eth0` and `tailscale0`; `funnel-check` prints both). Measure the largest inner packet
+that passes with `ping -M do -s <size>` (`ping -6` for IPv6) to a tailnet peer on the
+direct path.
+
+Fixes (one is enough):
+
+- Raise the outer interface's MTU to the host adapter's (usually 1500), for example
+  `sudo ip link set dev eth0 mtu 1500`. Under WSL2 this is reset on every WSL start; make
+  it persistent (for example a `[boot] command` in `/etc/wsl.conf`).
+- Lower the Tailscale MTU so the outer packet fits. Start `tailscaled` with
+  `TS_DEBUG_MTU=<outer MTU minus 80>` (for example 1200 for an outer MTU of 1280; a debug
+  setting of Tailscale, set in its service environment) and restart it.
+- Clamp the TCP MSS on `tailscale0` so full TCP segments fit into the inner packets (for
+  example an iptables / ip6tables `TCPMSS --set-mss` rule on SYN packets leaving
+  `tailscale0`, with the inner limit minus 40 bytes of headers for IPv4 and 60 for IPv6).
+
+Afterwards `funnel-check` should print `ok`, and `status` turns back to `public path: ok`
+with the next successful public handshake.
+
 **The agent reports a network error or a cut-off `wait_replies`**
 
-1. Run `/credo:peer-remote status`: is the daemon running, the Funnel routed to this bridge (`funnel: 443 -> this bridge`), the certificate valid, a live token present?
+1. Run `/credo:peer-remote status`: does the `public path:` line say `ok` (else run `funnel-check`), is the daemon running, the Funnel routed to this bridge (`funnel: 443 -> this bridge`), the certificate valid, a live token present?
 2. Read `~/.claude/credo/remote-bridge/bridge.log` (every line timestamped). Silently dropped connections are logged as `connection dropped: <reason> (<n> since last report)`, at most one line per reason a minute:
    - `no or bad PROXY header` - the Funnel forward is missing `--proxy-protocol=2` or something else connects to the port; `stop` then `start` recreates the forward.
    - `per-address handshake cap`, `per-address cap (unverified)`, `unverified pool full`, `verified pool full` - a flood or many parallel connections.
-   - `TLS handshake failed: <type>` - certificate or client problem.
+   - `TLS handshake failed: <type>` - certificate or client problem; `TLS handshake failed: TimeoutError` on every public connection is the Funnel MTU case above (`status` then shows `public path: BROKEN`).
 3. Long `wait_replies` calls (over 30 s) cut off with a network error were a bug before credo 0.94.4; update the plugin.
 
 **`wake setup` fails with an older `gh`**
@@ -574,6 +614,7 @@ Under systemd the bridge needs linger to survive logout (`status` shows it). Oth
 | `rate_per_minute` | `120` | Requests per minute per client address without an OpenAI certificate (OAuth endpoints capped at 30) |
 | `idle_off_minutes` | `0` | Switch bridge and Funnel off after this many minutes without an agent call; 0 = never |
 | `proxy_protocol` | `true` | Require the PROXY v2 header from Funnel |
+| `probe_resolver` | `1.1.1.1` | Public DNS resolver `funnel-check` uses (`host`, `host:port`, IPv6 or `[ipv6]:port`); empty = system resolver only |
 | `redirect_patterns` | `[]` | Allowed OAuth redirect URIs as regexes (full match); empty = the ChatGPT connector callbacks |
 | `mtls_token` | `false` | Also require OpenAI's client certificate on `/token` |
 | `sign` | `all` | `all` = stamp every message for the agent once a stamp key exists; `off` = send unstamped (the key is kept) |
