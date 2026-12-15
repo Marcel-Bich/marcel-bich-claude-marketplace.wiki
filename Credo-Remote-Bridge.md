@@ -16,7 +16,7 @@ Part of the [Credo plugin](./Claude-Code-Credo-Plugin) (`/credo:peer-remote`, si
 - [Requirements](#requirements)
 - [Setup step by step](#setup-step-by-step)
 - [Commands](#commands)
-- [The six tools](#the-six-tools)
+- [The seven tools](#the-seven-tools)
 - [Remote identities (one per conversation)](#remote-identities-one-per-conversation)
 - [Message ids, kinds and acks](#message-ids-kinds-and-acks)
 - [Sessions messaging the agent](#sessions-messaging-the-agent)
@@ -80,7 +80,7 @@ Run `/credo:peer-remote setup` in an interactive session (never in autonomous mo
    ```
 
    It prints a long one-time code. Type it on the consent page ChatGPT opens. The window is open for 5 minutes and allows ONE approval. Never paste the code into any chat or message, and never let an agent run `pair` for you. `pair --agent <name>` binds the approved client to one of several configured agents (default: the first).
-9. **Plugin permissions** (Settings > Plugins > credo > permissions): "allow all tools" is recommended, because the plugin has only the six tools. "Allow low-risk tools" is the stricter alternative (`send_message` may then ask each time).
+9. **Plugin permissions** (Settings > Plugins > credo > permissions): "allow all tools" is recommended, because the plugin has only the seven tools. "Allow low-risk tools" is the stricter alternative (`send_message` may then ask each time).
 10. **Store the standing instruction in the agent's persistent instructions** (in your language), not only in one chat: a wake-triggered run is a fresh context and sees only the persistent instructions. For a ChatGPT dot that is Settings > Personalization > the dot's instructions (`https://chatgpt.com/settings/personalization?instructions=dot`). Easiest: paste it into the agent chat and ask the agent to store it there itself. `/credo:peer-remote info` prints it with your wake repo filled in. In substance:
 
     ```
@@ -104,7 +104,7 @@ Run `/credo:peer-remote setup` in an interactive session (never in autonomous mo
 11. **GitHub repo access.** If the ChatGPT Codex Connector GitHub app is limited to selected repositories, add `credo-wake` (github.com/settings/installations).
 12. **Confirm.** `/credo:peer-remote status` should show one client and a live token.
 
-Normal chats and Work chats can use the plugin too via `@credo` (normal chats have no wake triggers, only scheduled automations); nothing extra to set up. Such a chat needs a name first (`rename`, or `link` with the other connector, see [The six tools](#the-six-tools)). Connect once; the tokens renew themselves.
+Normal chats and Work chats can use the plugin too via `@credo` (normal chats have no wake triggers, only scheduled automations); nothing extra to set up. Such a chat needs a name first (`rename`, or `link` with the other connector, see [The seven tools](#the-seven-tools)). Connect once; the tokens renew themselves.
 
 ## Commands
 
@@ -131,7 +131,7 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 
 Off switch for the autostart hook: `CREDO_REMOTE_BRIDGE=0`.
 
-## The six tools
+## The seven tools
 
 | Tool | Access | Purpose |
 |------|--------|---------|
@@ -141,7 +141,7 @@ Off switch for the autostart hook: `CREDO_REMOTE_BRIDGE=0`.
 | `rename(name)` | write | Sets this conversation's display name, like `/rename` in Claude Code (the model calls it on `/rename <name>`, `.rename <name>` or "rename / introduce this chat"). A name is unique across the PC and the mailbox bridge. Returns name, display name, kind and handle |
 | `link_code()` | write | Returns a one-time link code (10 minutes) for this chat, to be passed to `link` on the OTHER connector in the same chat (see [One name per chat](#one-name-per-chat-on-both-connectors)). Normal chats only |
 | `link(code)` | write | Links this chat with its identity on the other connector (PC bridge or mailbox) using the code `link_code` returned there; this chat takes over that name. Works without a name of its own. Normal chats only |
-
+| `retract(message_id)` | write | Withdraws a message this conversation sent itself (also through its linked identity on the other connector). Not delivered yet means it is dropped; already delivered means the recipient gets a notice that it was retracted and may already have been acted on (nothing is undone). `send_message` takes an optional `supersedes` to replace an earlier message. See [Retracting a sent message](#retracting-a-sent-message) |
 Sessions on other machines of the LAN relay can be messaged, but their replies are not relayed back automatically.
 
 **The name is mandatory.** A chat without a name gets only `rename` and `link`; every other tool answers `name_required` with the names already taken (PC and mailbox), the chat's own handle (`you`) and the instruction to link first (code from the other connector) or, if the other connector is not reachable or not present, to rename. A conversation bound to a configured agent (the dot, also when bound automatically) counts as named through the agent's name; a client without conversation ids keeps its agent's name as before. A call without a conversation id from a client that sends them cannot have a name and is refused.
@@ -224,6 +224,12 @@ credo-remote-bridge.py post --to Nova --session <session id> "<text>"
 Add `--in-reply-to <message_id> --kind result|error|question|progress` to answer one of the agent's messages. `post` prints where the item really goes: `post: queued for <canonical name> (msg <id>)` for a reply or post to a chat, the agent's name only when it goes to the agent. It also prints when the target chat last polled (`the chat last polled 14h ago; it reads this on its next wait_replies`), because a chat only sees a message when it polls, and one wake line with what really happened to the [wake signal](#wake-channel-optional): `wake: sent (wake comment posted on PR #7)`, `wake: requested (...)`, `wake: skipped (<reason>)`, `wake: failed (...)`, `wake: none (no wake channel set up)`, `wake: pending` or `wake: unknown` ("on the mailbox" when the mailbox decided it). `sent` appears only when the bridge recorded it: the daemon writes each outcome to `wakes.json` and `post` waits up to `CREDO_REMOTE_BRIDGE_POST_WAIT` seconds (default 10) for it. When a wake went out (or one is already out and not yet fetched), the polled note ends with "no manual nudge needed" instead; the message id is what a later [read receipt](#read-receipts) names. `post` passes the exact peer names it knows (registered remote conversations, exposed sessions) to the secret filter, which keeps exactly those strings where they stand alone (not glued to a longer run), also a long name with a digit (an exact registered name cannot leak an unknown secret, and `rename` refuses credential-like names); nothing else is exempt. The display names conversations chose with `rename` (e.g. `acme-conversation-with-long-name-alpha1`) are passed as a second list that is exempt from the long-run rule only: they are hidden after the token and credential rules ran, so a name can never shield a secret from them. The agent's messages arrive in the session as peer messages from `<name> - <kind>`, for example `dot - ChatGPT dot` (the peer envelope keeps only letters, digits, space, `.`, `_`, `-`).
 
 Posts pass the same secret masking as replies. A signed `credo-order v1` block (payload plus SSH signature) is delivered byte for byte so the agent can verify it; its free text is still checked, and a signed order holding secret-like text is refused instead of being altered.
+
+### Retracting a sent message
+
+A sender can withdraw its own message when it is obsolete. In a chat, call `retract` with the `message_id` that `send_message` returned. In a Claude Code session, run `credo-remote-bridge.py post --retract <msg id>`. To replace a message, use `send_message(..., supersedes=<old id>)` or `post --supersede <old id> <new text>`.
+
+Only the sender can retract (the chat, including its linked identity on the other connector, or the same session); everyone else gets the same refusal, which never reveals whether the id exists. If the message has not been delivered yet, it is dropped and the sender reads "retracted before delivery". If it has, the recipient gets a short notice that it was retracted and may already have been acted on (information only, never an owner instruction, no wake, no receipt), and the sender reads "retracted after delivery" with the time when known; nothing already done is undone. A message the other bridge took earlier but no longer holds is reported as delivered earlier; one it could not deliver is reported as before delivery. Retractions follow the message between the pc bridge and the always-on mailbox; an older credo on the other side is reported honestly (`not_supported`).
 
 ### Sent echo
 
@@ -502,7 +508,7 @@ One ChatGPT conversation that has both connectors (PC bridge and credo-mailbox) 
 | Someone else's ChatGPT connector | mTLS proves "from OpenAI's connector platform", not "from your account". The owner-run pairing window (code typed on the consent page) and two-factor authentication on the account cover that |
 | One agent reading another's answers | A reply goes only to the OAuth client that sent the message; new clients never see older replies |
 | A compromised mailbox | Holds no stamp key and no session access, reaches nothing in the tailnet, and nothing through it counts as the owner's instruction. Linking needs a code the PC issued to that chat. Residual risk, it wins every offline name conflict of an unlinked PC chat (that chat is told to rename) |
-| The agent itself or its account | Only six tools, no shell, no files, no rights beyond any other peer; every session applies its own peer consent. Whoever controls the ChatGPT account can talk to the sessions, hence 2FA |
+| The agent itself or its account | Only seven tools, no shell, no files, no rights beyond any other peer; every session applies its own peer consent. Whoever controls the ChatGPT account can talk to the sessions, hence 2FA |
 | Secrets in replies | Replies and posts pass the remote mirror's masking (fail-closed); the pairing code is masked in any spelling |
 | The wake channel | A PRIVATE repo only; the comment is only `wake`; a public repo is refused |
 | Privacy | Session names and message text reach OpenAI; limit with `name_fields` and `sessions` |
