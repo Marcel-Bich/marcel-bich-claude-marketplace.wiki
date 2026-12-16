@@ -302,6 +302,24 @@ The review states whether the repo works with cloud agents or locally, and lists
 
 Both reference repositories are kept as shallow clones under `~/.claude/credo/pr-review-ref/`. They are updated only when the remote HEAD changes, and the installed plugins serve as an offline fallback, which the report names. Output goes where the project's rules say, otherwise to `.pr-review/<n>/` (raw notes) and `.pr-review/<n>/draft/` (a clean draft without internal terms). Nothing is posted, approved, commented or labelled until you confirm that exact action.
 
+
+### Extern mode: credo in projects with their own workflow
+
+`/credo:setup-for-extern [path]` adds credo to a repository that already has its own workflow (team rules, its own agent files, issues or cloud agents) without leaving any trace: nothing versioned changes, `git status` stays the same, and nothing leaves your machine until you approve an item.
+
+The command asks one question per step, with your preferred answers pre-selected (key `extern_setup:` in `~/.claude/credo/config`):
+
+1. A read-only check of the repo: tracked AI files, broad exclude lines that would hide team files, dogma and hydra, and local signs of cloud agents.
+2. Pin the repo and create a local-only `.credo/` (a single `/.credo/` line in `.git/info/exclude`).
+3. Targeted, root-anchored exclude lines for your local files. `.gitignore` is never touched.
+4. The workflow type: cloud-agent (prepare complete issues locally) or local development.
+5. The model preset.
+6. dogma, only if you want it: a DOGMA-PERMISSIONS preset, and the rules as imports in a local `CLAUDE.local.md`.
+7. Local rules: local-dev mode, the clean-output rule, precedence against the project's rules, and per-item draft folders under `.credo/items-draft/<id>-<slug>/{local,draft,draft/build}`.
+8. A final check that `git status` is unchanged.
+
+**Go-live.** In local-dev mode, every remote write (push, PR, issue, comment, MCP write) needs the owner's go-live for that item, recorded as a History line `- <date> (GO-LIVE: "<owner quote>")`. With the guard on, credo blocks such writes until the line exists. Name the item with `CREDO_ITEM=<id> git push`, or set it as the session's active item. Read-only actions are always allowed. Outside extern mode none of this applies.
+
 ## LAN Peer Relay
 
 The cross-profile bridge only reaches sessions on the same machine. `/credo:peer-lan` (`scripts/credo-peer-lan.py`) extends the same peer model to sessions on DIFFERENT machines in one trusted network, without any cloud. A daemon on each machine publishes its local sessions to its configured peers over TCP and mirrors remote sessions into the local registry, so they appear in `ListAgents` and are reachable via `SendMessage`. One relay per machine serves the Claude Code profiles chosen at setup (default: all profiles of that machine; change it later with `credo-peer-lan.py profiles`): every served profile's `sessions/` gets the mirrors, the roster names each session's profile, a session in any served profile starts the relay, and a pairing reaches every served profile while a trusted peer applies only in the profile where it was granted (`trust add` in that profile). It is off until a config exists (`/credo:peer-lan init <other-ip>`), fail-closed to bound networks and an allowlist, pairs each pair of relays with per-peer keys on first link, and leaves every receiving session's own consent gate in place. Trusted peers are an optional local opt-in on top (see Peer message etiquette). Full setup and security model: [`commands/peer-lan.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/peer-lan.md).
