@@ -285,6 +285,23 @@ The `credo-peer-bridge.sh` hook (wired into `SessionStart`, `UserPromptSubmit`, 
 - **Disable** with `CREDO_PEER_BRIDGE=0`.
 - **Caveat.** The descriptor format is internal to Claude Code and undocumented, so a future version may change it. The bridge is fail-safe: if that happens, peers simply stop appearing and nothing is corrupted.
 
+
+### PR review (`/credo:pr-review`)
+
+An opinionated review of any pull request that focuses on core principles, real bugs and real risks, without nitpicking. The command is a thin wrapper around the `pr-review` skill.
+
+It first offers `pr-vetting` (recommended) to judge whether the PR is worth reviewing at all. You can skip it, and you decide after its result whether the review continues.
+
+It then classifies the PR:
+
+- **Workflow and behaviour changes** (agent rules, prompts, CLAUDE.md, skills, hooks, CI gates, release or approval flow, conventions) are compared with core principles drawn from the public marketplace and dogma rules repositories (default branch, latest state). Each principle is rated equal, weaker, stronger or missing.
+- **Product code** gets a severity-ranked review of verified findings.
+- **Mixed PRs** get both, per part.
+
+The review states whether the repo works with cloud agents or locally, and lists every conflict between the reference and the repo's rules with the consequences of each option. It ends with options (approve / approve + follow-up issues / request changes), a recommendation and a ready-to-paste review text in the repo's language.
+
+Both reference repositories are kept as shallow clones under `~/.claude/credo/pr-review-ref/`. They are updated only when the remote HEAD changes, and the installed plugins serve as an offline fallback, which the report names. Output goes where the project's rules say, otherwise to `.pr-review/<n>/` (raw notes) and `.pr-review/<n>/draft/` (a clean draft without internal terms). Nothing is posted, approved, commented or labelled until you confirm that exact action.
+
 ## LAN Peer Relay
 
 The cross-profile bridge only reaches sessions on the same machine. `/credo:peer-lan` (`scripts/credo-peer-lan.py`) extends the same peer model to sessions on DIFFERENT machines in one trusted network, without any cloud. A daemon on each machine publishes its local sessions to its configured peers over TCP and mirrors remote sessions into the local registry, so they appear in `ListAgents` and are reachable via `SendMessage`. One relay per machine serves the Claude Code profiles chosen at setup (default: all profiles of that machine; change it later with `credo-peer-lan.py profiles`): every served profile's `sessions/` gets the mirrors, the roster names each session's profile, a session in any served profile starts the relay, and a pairing reaches every served profile while a trusted peer applies only in the profile where it was granted (`trust add` in that profile). It is off until a config exists (`/credo:peer-lan init <other-ip>`), fail-closed to bound networks and an allowlist, pairs each pair of relays with per-peer keys on first link, and leaves every receiving session's own consent gate in place. Trusted peers are an optional local opt-in on top (see Peer message etiquette). Full setup and security model: [`commands/peer-lan.md`](https://github.com/Marcel-Bich/marcel-bich-claude-marketplace/blob/main/plugins/credo/commands/peer-lan.md).
