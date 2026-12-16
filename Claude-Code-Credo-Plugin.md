@@ -229,6 +229,9 @@ The audit gate always runs, by a dedicated subagent that is not the builder; onl
 
 The gate leaves nothing silently dropped: every finding at every severity, including MINOR and NIT, must be explicitly dispositioned - fixed now, deferred as a tracked item with a recorded reason, or a conscious wontfix (in autonomous mode a documented default) - and a clean code fix always takes priority over a documentation workaround. Acting on findings is mode-aware: in the presence modes (active and passive) the agent explains each finding and recommends the fix, while in autonomous mode it fixes inline by default without asking.
 
+
+The body sections are `Requirement (verbatim)`, `Success Criteria (= DoD)`, `Implemented`, `Verify` and `History`. Three optional sections may be added, `## Abstract` (at most 3 sentences, at the top), plus `## Current state` (the baseline, mainly for bugs and optimizations) and `## Risks and trade-offs` (trade-offs, risks and a `Manual steps after deploy` list) between the requirement and the success criteria. They are agent summaries and never binding (the verbatim requirement stays authoritative, the success criteria are the only target). Only the main agent decides per item which of them make sense and fills them; subagents never add them, at most they report a strong need. The audit checks that every listed manual step after deploy is documented (README, CHANGELOG, release note or done report), never judges against Abstract or Current state, and an empty or missing optional section is no finding.
+
 ## credo and Get-Shit-Done (task backend)
 
 credo has two layers, and only one of them is a task system:
@@ -308,6 +311,8 @@ Two robustness rules of the relay:
 - **Delivery only to live descriptors.** After a crash or resume the registry can hold several descriptors of one session (a dead process with an old socket path next to the live one). The relay delivers only to descriptors whose process is alive (start time and pid namespace match), newest first, tries the next live one when an inject fails before any bytes were sent, never retries after a partial send (no double delivery), and logs the chosen descriptor. With no live descriptor it logs a clear drop reason. Descriptor files are never modified.
 - **Windows tools under WSL without fixed paths.** If a WSL session's PATH has lost the Windows directories (for example after a WSL crash), the relay and its autostart hook still find `powershell.exe` and `cmd.exe`. Under WSL only, they search `Windows/System32` (case-insensitive) on every mounted Windows drive listed in `/proc/mounts` and below the automount root from `/etc/wsl.conf`, so any mount root and drive letter works, and the system drive is preferred. If the tool cannot be found at all, the reason for the disabled LAN side names it and the PATH fix.
 
+
+**Newest instance.** credo always routes peer messages to the newest instance of a session name. The LAN relay announces only live sessions, so the row of an old instance disappears from every peer's ListAgents shortly after a restart. A message that still reaches the old instance is delivered to its successor (same profile, same user-set name, exactly one candidate). When SendMessage reports a new session under a previously used name, credo tells the agent to re-send what went to the old instance to the new one, without asking.
 
 ### Offline outbox (peer on another machine is offline)
 
