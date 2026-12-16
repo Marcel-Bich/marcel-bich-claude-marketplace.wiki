@@ -303,6 +303,10 @@ The review states whether the repo works with cloud agents or locally, and lists
 Both reference repositories are kept as shallow clones under `~/.claude/credo/pr-review-ref/`. They are updated only when the remote HEAD changes, and the installed plugins serve as an offline fallback, which the report names. Output goes where the project's rules say, otherwise to `.pr-review/<n>/` (raw notes) and `.pr-review/<n>/draft/` (a clean draft without internal terms). Nothing is posted, approved, commented or labelled until you confirm that exact action.
 
 
+### Issue prep (`/credo:issue-prep`)
+
+`/credo:issue-prep <topic> [idea|bug]` prepares an issue, idea or bug report locally and creates it only at the item's go-live. First a duplicate search with the project's read tools (the GO-LIVE guide's `search` tool, else `gh`). Then a complete draft in the format the guide names; in cloud-agent projects it is complete enough for an agent to implement without questions. Then a trace and personal-data check, then an audit by a subagent that did not write the draft. At the go-live the issue is created through the guide's write path, with its labels, board steps and marking, each step ticked and checked with `guide-check`. Project-specific details live only in the local guide (`credo-extern.sh guide-get <repo> <kind> <key>`); without a guide the default is `gh`. Nothing is created without the owner confirming that exact action.
+
 ### Extern mode: credo in projects with their own workflow
 
 `/credo:setup-for-extern [path]` adds credo to a repository that already has its own workflow (team rules, its own agent files, issues or cloud agents) without leaving any trace: nothing versioned changes, `git status` stays the same, and nothing leaves your machine until you approve an item.
