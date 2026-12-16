@@ -89,6 +89,8 @@ not necessarily the cwd. The target is resolved in this order:
 
 Sources 1 and 3 are soft dependencies - without them, only cwd-based discovery is used.
 
+When none of them finds a git repo but the credo pin points at a folder that is no git repo (a plain folder with a `.credo/`), the line shows that place instead, as `pin: <parent>/<folder>`. A pinned git repo keeps the `git:` line as before.
+
 ## Color Coding
 
 | Utilization | Color  | Meaning |
