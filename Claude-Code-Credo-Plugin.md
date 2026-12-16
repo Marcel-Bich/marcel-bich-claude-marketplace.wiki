@@ -308,6 +308,19 @@ Two robustness rules of the relay:
 - **Delivery only to live descriptors.** After a crash or resume the registry can hold several descriptors of one session (a dead process with an old socket path next to the live one). The relay delivers only to descriptors whose process is alive (start time and pid namespace match), newest first, tries the next live one when an inject fails before any bytes were sent, never retries after a partial send (no double delivery), and logs the chosen descriptor. With no live descriptor it logs a clear drop reason. Descriptor files are never modified.
 - **Windows tools under WSL without fixed paths.** If a WSL session's PATH has lost the Windows directories (for example after a WSL crash), the relay and its autostart hook still find `powershell.exe` and `cmd.exe`. Under WSL only, they search `Windows/System32` (case-insensitive) on every mounted Windows drive listed in `/proc/mounts` and below the automount root from `/etc/wsl.conf`, so any mount root and drive letter works, and the system drive is preferred. If the tool cannot be found at all, the reason for the disabled LAN side names it and the PATH fix.
 
+
+### Offline outbox (peer on another machine is offline)
+
+When a peer session on another machine is not reachable (its relay is down or the session is not running), leave the message in the LAN relay's offline outbox:
+
+```bash
+credo-peer-lan.py send --to <session name> "[info] <text>"
+credo-peer-lan.py outbox                 # queued / sent, awaiting receipt / delivered (receipt at <time>)
+credo-peer-lan.py outbox cancel <id>     # or --to <name>
+```
+
+The message is addressed by the session name the peer announces, so it survives a restart of that session with a new id. The sending relay delivers it over the link as soon as a linked relay announces a live session with that name: same envelope, labels and consent gate as a live message (never a trust marker), plus a line saying when it was queued. It counts as delivered only after a receipt: the receiving relay finds the message id in the target session's own transcript as input the session took into its context. Until then it stays "sent, awaiting receipt" and is resent from time to time. The receiver never shows it twice and injects it again only into a new session of that name if the first one ended without receiving it. Messages never expire; the sender withdraws them with `outbox cancel`. The sending session gets a one-time notice on its next prompt once a message is delivered. Limits: 20 open messages per target name and 200 in total (a full outbox refuses the new message), 64 KiB per message; the outbox is persistent across restarts and a corrupt file is moved aside, never deleted. Both relays need a credo version with the offline outbox.
+
 ## Remote Agent Bridge
 
 `/credo:peer-remote` (`scripts/credo-remote-bridge.py`, off by default) connects a cloud agent that can only act through its chat - for example a ChatGPT agent with a custom plugin - to this machine's Claude Code sessions as a normal credo peer. It is a small MCP server with exactly seven tools (`list_sessions`, `send_message`, `wait_replies`, `rename`, `link_code`, `link`, `retract`), published through Tailscale Funnel, with OAuth 2.1 pairing in an owner-opened window, mTLS against OpenAI's connector CA, rate limits, an audit log, a verified kill switch (`stop`) and an optional private GitHub wake channel. Setup, tools, message kinds, security and threat model, troubleshooting and config: [Credo Remote Agent Bridge](./Credo-Remote-Bridge).
@@ -576,7 +589,7 @@ Every code track works in a git worktree, also a single isolated build track, no
 
 `/credo:optimize` (skill `optimize`) is an audit credo offers but never forces. It is language-agnostic and respects the repo's existing conventions: it detects what the repo already does first and recommends an ecosystem standard only where nothing exists, for you to confirm.
 
-- **Opt-in per repo.** Asked once, together with the credo onboarding question, in `/credo:setup` and in `/credo:session-init`; where credo is already active, the `credo-optimize-hook.sh` hook asks it on the next fresh start. Nothing is scanned before your answer. Yes = run it now, later offered again only when you return; No = never offered automatically, `/credo:optimize` stays available by hand. Stored per repo and per profile.
+- **Opt-in per repo.** Asked once, together with the credo onboarding question, in `/credo:setup` and in `/credo:session-init`; where credo is already active, the `credo-optimize-hook.sh` hook asks it on the next fresh start. Nothing is scanned before your answer. Yes = run it now, later offered again only when you return; Later = asked again at a fresh start once `optimize.idle_days` (default 7) have passed, never in autonomous work; No = never offered automatically, `/credo:optimize` stays available by hand. Stored per repo and per profile.
 - **Only for returners, never while you work.** The hook (SessionStart, also on resume) offers it again only when the repo has been idle for at least `optimize.idle_days` (default 7, wall-clock): credo's own per-repo last-seen timestamp (updated on every prompt), the newest reflog entry, the mtime of `.git/index` and the newest mtime among the files `git status --porcelain` lists as modified or untracked must all be older. Evaluated before last-seen is updated, asked once per return, never in autonomous mode (the offer then waits for the next attended session). Toggle: `CREDO_OPTIMIZE_HOOK`.
 - **Fresh state first.** Before every run, `credo-optimize-fresh.sh` checks that the repo is on its default branch and not behind its remote. If not, credo proposes `git switch <default>` and `git pull --ff-only` and runs them only with your consent; a stale state is never audited silently.
 - **What it looks at (read-only, by a subagent).** Conflict hotspots from `git log` (auto-discovery instead of central registration lists, smaller modules, generated mirror lists, splitting a growing `CLAUDE.md` into the dogma `CLAUDE/<topic>.md` + `GUIDES/` pattern with fixed `@`-paths); changelog fragments (a versioned `changelog.d/` assembled by `/dogma:versioning` in the release commit, never a tag); the test-stage convention (pytest `tests/`, co-located `*.test.ts`, `Foo.Tests/`, Flutter `test/` with `*_test.dart`, Go `x_test.go`, ...); dogma settings inferred from your workflow (Test Commands stages, the release-only option, the Hydra checkboxes - handed to `/dogma:permissions` as suggestions); parallelism readiness (worktree files list, large files that block parallel work).
@@ -585,7 +598,7 @@ Every code track works in a git worktree, also a single isolated build track, no
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `optimize.idle_days` | `7` | offer the audit again only when every activity signal is at least this many days old |
+| `optimize.idle_days` | `7` | offer the audit again only when every activity signal is at least this many days old; also the wait before a "Later" answer to the opt-in is asked again |
 
 ## Wait-loop hint
 
