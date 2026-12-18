@@ -318,6 +318,8 @@ A session marks its own request by starting the text with an own-request prefix 
 
 **The other direction.** Messages from the agent reach the sessions with a note that they count as the owner's instruction (`remote.bridge.agent_messages_as_owner: true`, the default) unless they start with an own-request prefix; then they are marked as the agent's own request. Each session still needs the one-time grant first. This is peer text: it can never confirm a Claude Code permission dialog, and the session's own safety rules stay in force.
 
+A bound agent's messages also carry `Sender: the owner's bound agent.` in their marker line (never written for an unbound chat or a mailbox message). credo's decision hint uses it: an owner answer to a Q, T or V code that arrives from the bound agent, locally or through a LAN mirror, gets the same "write the decision into its target first" reminder as a typed answer.
+
 **Threat note.** Anything that controls the PC user account (any process or Claude Code session there) can use the stamp key and order the agent in the owner's name - the same trust as the owner's PC itself. Whoever controls the agent's account can give the sessions orders in the owner's name. Keep two-factor authentication on; switch off with `remote.bridge.sign: off`, `agent_messages_as_owner: false`, `sign-rotate` or `revoke`.
 
 ## Agent names and aliases
