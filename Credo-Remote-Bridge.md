@@ -112,7 +112,7 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 
 | Action | What it does |
 |--------|--------------|
-| `status` (default) | Enabled, an `mtu: WARNING` line when the MTU is too small, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger, and a `public path:` line (`ok`, `WARNING` or `BROKEN` with the timed-out public TLS handshakes and the last public MCP request; see [Troubleshooting](#troubleshooting)); `status --probe` also runs `funnel-check` |
+| `status` (default) | Enabled, an `mtu: WARNING` line when the MTU is too small, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger, and a `modules:` line (`ok`, or `MISSING <files>` when a credo module the bridge imports is missing; the bridge then refuses to start), a `public path:` line (`ok`, `WARNING` or `BROKEN` with the timed-out public TLS handshakes and the last public MCP request; see [Troubleshooting](#troubleshooting)); `status --probe` also runs `funnel-check` |
 | `setup` | Guided setup (above), interactive only |
 | `start` / `stop` | Switch the bridge on (marker, certificate, server, Funnel) or off. `stop` is the verified kill switch |
 | `funnel-check [--host <name>]` | Connect through the PUBLIC Funnel address the way ChatGPT does (name resolved by the public resolver `probe_resolver`, then TLS and one HTTP request). Exit 0 ok, 1 timeout or error (with an MTU hint), 2 no verdict (only a tailnet address came back) |
@@ -428,7 +428,7 @@ Inside the container the bridge gets its certificate and host name from the side
 **Updating the mailbox** to a new credo version:
 
 1. On the PC run `mailbox-setup <folder> --force`. It rewrites the templates (`compose.yaml`, `Dockerfile` and the other template files) and keeps the secret, so put the image digest pins from setup step 4 back in.
-2. Copy the whole `credo/` folder to the device again, including its hidden `.claude-plugin` folder.
+2. Copy the whole `credo/` folder to the device again, including its hidden `.claude-plugin` folder. Never copy only the scripts that changed: a new credo version may add modules (for example a new `credo_*.py` that `credo-peer-lan.py` imports). The bridge checks at start that every local credo module it and the scripts it loads import is present and importable. If one is missing it refuses to start and names the file and this rule. `status` shows it as `modules:   MISSING ...` (or `modules:   ok`).
 3. On the device run `docker compose up -d --build` AND `docker compose restart bridge`. The scripts are a read-only mount, not part of the image. When only the scripts changed, `up -d --build` sees nothing to rebuild and the running bridge keeps the old code until the restart.
 4. A changed `compose.yaml` (for example its `TZ` line) needs `docker compose up -d`, which re-creates the container; a restart alone keeps the old environment.
 5. Check `bridge_version` in the mailbox's `list_sessions`. `mailbox-setup` also writes the version next to the scripts (`credo/scripts/credo_version.py`, read before `plugin.json`), so the mailbox reports its own version even after a copy without the hidden folder.
