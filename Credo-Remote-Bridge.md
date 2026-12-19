@@ -337,6 +337,10 @@ remote:
 
 The bridge reads only the builtin and global config layers, so the daemon and every session see the same values whatever profile they run in. With no agent configured there is one agent named `agent`. `credo-remote-bridge.py agent resolve <words>` prints the canonical name or a clear error for an unknown alias.
 
+Each agent in `remote.bridge.agents` may set `as_owner` (default `true`). Use `as_owner: false` for an autonomous agent that works on its own: its messages reach sessions with a note saying they are the agent's own requests, never the owner's instruction (sensitive data or implementations need the owner's own approval). They carry neither the owner note nor the bound-agent mark, so the decision hint never counts its answers as owner answers, whatever `agent_messages_as_owner` says. Any value other than a clear true or false counts as false. `agent list` shows `as_owner` per agent, and each session's start line states the trust for every agent. The field travels to the mailbox with the agent definitions (`mailbox-setup` and every sync). On the mailbox, `pair --agent <name>`, `agent list` and `agent resolve` also know the agents the PC synced, so a new agent can be paired there without editing `bridge.env`.
+
+**Trust follows the paired client.** `pair --agent <name>` ties the approved connector to that agent. A connector paired for an `as_owner: false` agent is autonomous for good: every conversation on it (dot, chat or workchat, renamed or not) gets the agent note, `rename` to any other agent is refused, the automatic dot binding only binds it to its own agent, an older binding of another agent is dropped, and it never reads posts or stamped orders meant for another agent. It stays autonomous even when its agent is later removed from or renamed in the config; only `as_owner: true` lifts that. The owner's dot still binds automatically when an autonomous agent's kind also contains "dot".
+
 ## Session names and what reaches OpenAI
 
 `list_sessions` names sessions the same way the LAN relay does:
