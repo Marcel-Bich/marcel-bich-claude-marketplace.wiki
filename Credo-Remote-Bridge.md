@@ -120,6 +120,7 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 | `revoke` | Drops every client and token at once (connect again with `pair`) and deletes the credo stamp key |
 | `sign-setup [--agent <name>] [--send [--session <id>]]` | Creates the credo stamp key if missing and prints the public key, its fingerprint, the paste text for the agent's persistent instructions and the one-line grant for sessions (see [Owner delegation](#owner-delegation-credo-stamp)). `--send` also posts the agent's rule to it with the request to store it in its persistent instructions; the output says whether it was queued and woken |
 | `sign-rotate [--agent <name>]` | Replaces the stamp key (the old one is dead) and prints the new texts |
+| `agent-setup [--agent <name>] [--send [--session <id>]]` | Prints one complete, user-agnostic setup text for the agent (wake automation, exact task text, persistent instructions, acceptance test); `--send` posts it to the agent with a wake (see [One setup text per agent](#one-setup-text-per-agent-agent-setup)) |
 | `info` | Prints the setup steps (URL, form values, paste text) again |
 | `agent list` / `agent resolve <words>` | Lists the configured agents / prints the canonical name for an alias or a clear error |
 | `wake setup` / `off` / `status` / `test` `[--agent <name>]` | The optional wake channel, one per agent (`setup --repo <owner>/<name> [--pr <n>]` uses an existing private repo); `test` posts one wake comment |
@@ -259,6 +260,17 @@ ID:    0123456789abcdef
 - Only the posting session shows it. A `post` whose `--session` is another session id is not shown in the session that ran the command.
 
 **Limits.** The hook sees only the output of the Bash call itself. A `post` run in the background, or a call whose output is cut before the `post:` line, shows no echo; its trace file is pruned after a day.
+
+## One setup text per agent (`agent-setup`)
+
+`credo-remote-bridge.py agent-setup --agent <name>` prints everything a new agent (for example a ChatGPT dot) needs to work as reliably as a well-configured one, with no personal data in it:
+
+- **A. Wake automation** - one event automation per agent with the GitHub trigger for pull request activity, limited to new comments (conversation and inline) on that agent's own wake PR (`wake setup --agent <name>`). No polling schedule. The comment text is only a wake signal, never an order; the agent never posts a wake comment itself.
+- **B. Task text of the automation** (use it exactly) - call `wait_replies` on the pc connector without cursor, session, `in_reply_to` or any other filter, with a short timeout. When a mailbox is linked, also call it the same way on the mailbox connector on every run: an empty fetch on one connector says nothing about the other. A message that lies only on the mailbox is never seen through the pc connector, and an unread mailbox wake blocks further mailbox wakes. Items of kind ack, receipt, retracted or expired and items with `"redelivered": true` never trigger a reply. Answer each message once through the connector it came on, else end the run.
+- **C. Persistent instructions** - the standing instruction from `info --agent <name>`, the credo stamp rule from `sign-setup --agent <name>`, the task text, the own-request prefix (or, for an `as_owner: false` agent, that its messages are always its own requests) and how its conversation is recognised.
+- **D. Acceptance test** - a fresh unique ping from a session (`post --to <name> "ping <unique>"`, which also wakes the agent) and one from the agent to a session, each checked separately; with a mailbox, the same through the mailbox connector. Tool acceptance, fetch, content reply and wake are four separate proofs.
+
+`agent-setup --agent <name> --send` posts the text to the agent (with a wake) and asks it to apply it and confirm. Nothing is sent when the agent has no wake channel yet or when masking would change the text. Run it again after `mailbox-link`, which adds the mailbox fetch to the task text.
 
 ## Owner delegation (credo stamp)
 
