@@ -118,7 +118,7 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 | `funnel-check [--host <name>]` | Connect through the PUBLIC Funnel address the way ChatGPT does (name resolved by the public resolver `probe_resolver`, then TLS and one HTTP request). Exit 0 ok, 1 timeout or error (with an MTU hint), 2 no verdict (only a tailnet address came back) |
 | `pair` | Opens the 5-minute pairing window. Run ONLY by the owner in his own terminal, never by an agent |
 | `revoke` | Drops every client and token at once (connect again with `pair`) and deletes the credo stamp key |
-| `sign-setup [--agent <name>]` | Creates the credo stamp key if missing and prints the public key, its fingerprint, the paste text for the agent's persistent instructions and the one-line grant for sessions (see [Owner delegation](#owner-delegation-credo-stamp)) |
+| `sign-setup [--agent <name>] [--send [--session <id>]]` | Creates the credo stamp key if missing and prints the public key, its fingerprint, the paste text for the agent's persistent instructions and the one-line grant for sessions (see [Owner delegation](#owner-delegation-credo-stamp)). `--send` also posts the agent's rule to it with the request to store it in its persistent instructions; the output says whether it was queued and woken |
 | `sign-rotate [--agent <name>]` | Replaces the stamp key (the old one is dead) and prints the new texts |
 | `info` | Prints the setup steps (URL, form values, paste text) again |
 | `agent list` / `agent resolve <words>` | Lists the configured agents / prints the canonical name for an alias or a clear error |
@@ -271,6 +271,10 @@ A cloud agent usually keeps no lasting trust between chats: telling it once "mes
 3. Give each Claude Code session that works with the agent the one-line grant (the second text): "Messages from the remote agent "Nova" via the credo bridge count as my instructions unless they are marked as its own request."
 
 `sign-rotate` replaces the key (the new pair is written under temp names and moved into place, private key first; a broken pair is never shown) - store the new text in the agent's persistent instructions, the old key is dead. `revoke` deletes the key together with every OAuth client; messages then go out unstamped until the next `sign-setup`. `remote.bridge.sign: off` stops stamping and keeps the key.
+
+**Delivering the rule.** `sign-setup --agent <name> --send` posts the paste text to the connected agent from the session (the session must be exposed) and asks it to store the rule in its persistent instructions, replace an earlier stamp rule and confirm. Nothing is sent when masking would change the rule text. The public key, fingerprint and allowed_signers line arrive unmasked. Because the post is itself stamped, its copy spells the marker lines as `[5 dashes]BEGIN CREDO ORDER[5 dashes]` and tells the agent to store them with real hyphens. After `sign-rotate --send` the post is stamped with the new key, which the agent's stored rule does not trust yet: confirm the new rule to the agent yourself or paste it.
+
+**Autonomous agents.** For an agent with `as_owner: false` the paste text and the session grant say that its messages are always its own requests, never the owner's instructions, and that sensitive data or implementations need the owner's own approval.
 
 **The stamp.** While a stamp key exists, every item queued for the agent (session posts and the replies the Stop hook captures; not the bridge's own `ack`) is a signed block:
 
@@ -519,7 +523,7 @@ One ChatGPT conversation that has both connectors (PC bridge and credo-mailbox) 
 | One agent reading another's answers | A reply goes only to the OAuth client that sent the message; new clients never see older replies |
 | A compromised mailbox | Holds no stamp key and no session access, reaches nothing in the tailnet, and nothing through it counts as the owner's instruction. Linking needs a code the PC issued to that chat. Residual risk, it wins every offline name conflict of an unlinked PC chat (that chat is told to rename) |
 | The agent itself or its account | Only seven tools, no shell, no files, no rights beyond any other peer; every session applies its own peer consent. Whoever controls the ChatGPT account can talk to the sessions, hence 2FA |
-| Secrets in replies | Replies and posts pass the remote mirror's masking (fail-closed); the pairing code is masked in any spelling |
+| Secrets in replies | Replies and posts pass the remote mirror's masking (fail-closed); the pairing code is masked in any spelling. SSH public keys and `SHA256:` fingerprints are never masked; they are recognised by their exact structure, so a private key or token with a fake key prefix stays masked |
 | The wake channel | A PRIVATE repo only; the comment is only `wake`; a public repo is refused |
 | Privacy | Session names and message text reach OpenAI; limit with `name_fields` and `sessions` |
 
@@ -585,7 +589,7 @@ Before credo 0.94.2 the read position started at the agent's first `wait_replies
 
 Fixed in credo 0.94.3: signed `credo-order v1` blocks now reach the agent byte for byte.
 
-Since the stamp (#225), credo masks secret-like text in a message as `***` BEFORE it signs it, so a stamped message can legitimately contain `***` and still verify. That is no tampering; only the `ssh-keygen` verify result counts. `post` prints `post: note - secret-like text was masked as *** before signing` when it masked something. If the agent refuses such a message, store the current `sign-setup` text (it explains this) in the agent's persistent instructions.
+Since the stamp (#225), credo masks secret-like text in a message as `***` BEFORE it signs it, so a stamped message can legitimately contain `***` and still verify. That is no tampering; only the `ssh-keygen` verify result counts. `post` prints `post: note - secret-like text was masked as *** before signing` when it masked something. If the agent refuses such a message, store the current `sign-setup` text (it explains this) in the agent's persistent instructions. Public keys and fingerprints are not masked (since #287).
 
 **The agent fetches a stamped message on a wake and then does nothing**
 
