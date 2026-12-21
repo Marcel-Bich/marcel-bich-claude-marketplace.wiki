@@ -112,7 +112,7 @@ Normal chats and Work chats can use the plugin too via `@credo` (normal chats ha
 
 | Action | What it does |
 |--------|--------------|
-| `status` (default) | Enabled, an `mtu: WARNING` line when the MTU is too small, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger, and a `modules:` line (`ok`, or `MISSING <files>` when a credo module the bridge imports is missing; the bridge then refuses to start), a `public path:` line (`ok`, `WARNING` or `BROKEN` with the timed-out public TLS handshakes and the last public MCP request; see [Troubleshooting](#troubleshooting)); `status --probe` also runs `funnel-check` |
+| `status` (default) | Enabled, an `mtu: WARNING` line when the MTU is too small, daemon pid/version/port, URL, clients and live tokens, exposed sessions, pairing window, certificate expiry, wake channel, Funnel routing, linger, and a `modules:` line (`ok`, or `MISSING <files>` when a credo module the bridge imports is missing; the bridge then refuses to start), a `public path:` line (`ok`, `WARNING` or `BROKEN` with the timed-out public TLS handshakes, how many of them never got a ClientHello (`inbound`), and the last public MCP request; a BROKEN path sends one ntfy push at most once an hour and a recovered push afterwards; see [Troubleshooting](#troubleshooting)); `status --probe` also runs `funnel-check` |
 | `setup` | Guided setup (above), interactive only |
 | `start` / `stop` | Switch the bridge on (marker, certificate, server, Funnel) or off. `stop` is the verified kill switch |
 | `funnel-check [--host <name>]` | Connect through the PUBLIC Funnel address the way ChatGPT does (name resolved by the public resolver `probe_resolver`, then TLS and one HTTP request). Exit 0 ok, 1 timeout or error (with an MTU hint), 2 no verdict (only a tailnet address came back) |
@@ -511,7 +511,7 @@ One ChatGPT conversation that has both connectors (PC bridge and credo-mailbox) 
 
 - Funnel passes the real client address in a PROXY protocol v2 header; connections without it are refused.
 - Rate buckets per client address (IPv6 per /64), plus a separate pool (32 connections) and rate budget for connections with a verified OpenAI certificate that anonymous traffic never uses.
-- Every handshake (PROXY header plus TLS) is bounded: 3 s, at most 4 per address, at most 256 at once. When full, the oldest handshake is dropped instead of the new one.
+- Every handshake (PROXY header plus TLS) is bounded: 10 s by default (config key `remote.bridge.hs_deadline`, env `CREDO_REMOTE_BRIDGE_HS_DEADLINE`, 0.5-60 s), at most 4 per address, at most 256 at once. When full, the oldest handshake is dropped instead of the new one.
 - Unverified connections: at most 2 per address, 64 in total, an absolute deadline per request (slow senders are cut off).
 - Bodies are capped at 64 KiB, errors carry no details, unknown paths answer 404.
 - Limits of the PROXY protocol: a local process can connect to the loopback port and forge a PROXY header with any address. It still needs OpenAI's client certificate for tool calls and the pairing code for a client.
@@ -581,6 +581,28 @@ Fixes (one is enough):
 
 Afterwards `funnel-check` should print `ok`, and `status` turns back to `public path: ok`
 with the next successful public handshake.
+
+**Inbound variant: the ClientHello never arrives**
+
+`status` adds `(N inbound: the ClientHello never arrived)` and `bridge.log` shows
+`connection dropped: no TLS ClientHello within the handshake deadline`. The PROXY header
+arrived, the ClientHello (the first full-size segment) did not. ChatGPT reports `-32603
+Internal error`, `request timed out` or `Connection failed`, and no request reaches the
+audit log. The segment was most likely lost between the Funnel relay and this host (path
+MTU or packet loss); where exactly is not proven. When the pc bridge and a mailbox behind
+the same uplink show it in the same minutes, a shared network path is the likely cause.
+The 10 s handshake deadline gives TCP room to retransmit; a path that loses the segment
+every time needs a network fix, for example MSS clamping on the router (a PPPoE uplink
+with MTU 1492 and no clamping) or the fixes above. Two stalls more than 15 minutes apart
+do not start a BROKEN streak.
+
+**Telling the errors apart**
+
+The bridge's own JSON-RPC `-32603` always reads `internal error (ref <8 hex>)`, and
+`bridge.log` has the same ref in `mcp request failed (ref ...)`. A `-32603` or timeout
+WITHOUT a ref never came from the bridge: it is ChatGPT's wording for a connection that
+failed before the bridge could answer. `agent-setup` tells the agent to retry after 30-60
+seconds and then report the exact minute, which can be matched against `bridge.log`.
 
 **The agent reports a network error or a cut-off `wait_replies`**
 
