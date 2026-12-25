@@ -187,7 +187,7 @@ Removes worktrees whose branches have been fully merged.
 - Asks for confirmation
 - Uses `git worktree remove --force` only for verified candidates (git unlinks symlinks, never follows them) and `git branch -d`
 
-With credo installed, the same cleanup runs automatically whenever an item is closed, controlled by `- [x] clean up merged worktrees automatically` in the `### Hydra` subsection of DOGMA-PERMISSIONS.md (`[x]` remove without asking, `[?]` or no checkbox ask, `[ ]` never). credo's `credo-worktree-cleanup.sh` implements the checks; every run covers all worktrees, so older ones are swept too.
+With credo installed, the same cleanup runs automatically whenever an item is closed, controlled by `- [x] clean up merged worktrees automatically` in the `### Hydra` subsection of DOGMA-PERMISSIONS.md (`[x]` remove without asking, `[?]` or no checkbox ask, `[ ]` never). credo's `credo-worktree-cleanup.sh` implements the checks; every run covers all worktrees, so older ones are swept too. A branch counts as merged when it is an ancestor of the main branch, its commits are cherry-picked there, every file it changed already matches the main branch (squash merge), or a GitHub pull request of it was merged into the main branch at its current tip (needs `gh`); only such a proven branch is force-deleted.
 
 ### /hydra:watch
 
