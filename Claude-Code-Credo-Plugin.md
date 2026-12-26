@@ -509,20 +509,20 @@ credo picks the model and effort for each subagent from a preset. The main model
 
 ### Built-in presets
 
-Three presets ship as a builtin layer (`templates/presets.default.yaml`). Print any of them in full with `scripts/credo-preset.sh show <name>`. Haiku is `claude-haiku-5-5`, Opus is `claude-opus-5-5`.
+Three presets ship as a builtin layer (`templates/presets.default.yaml`). Print any of them in full with `scripts/credo-preset.sh show <name>`. Sonnet is `claude-sonnet-5-6`, Opus is `claude-opus-5-6`.
 
 Listed ascending by cost:
 
 | Role | budget | balanced (default) | quality |
 | --- | --- | --- | --- |
-| main agent (recommendation only) | Haiku, xhigh | Opus, medium | Opus, medium |
-| explore | Haiku, effort low to high | Haiku, effort low to xhigh | Haiku/xhigh or Opus/medium (allowed-pairs) |
-| build | Haiku, xhigh | Haiku/xhigh (4 attempts), Opus/medium (2), Haiku/xhigh (4), then Opus/medium until done | Opus, medium |
-| review | Haiku, effort medium to xhigh | Haiku, xhigh | Opus, medium |
-| hard | Haiku/xhigh (3 attempts), then Opus/medium (1), then back-to-human | Haiku/xhigh (2 attempts), then Opus/medium (5), then back-to-human | Opus, medium |
-| spawn limits | defaults | defaults | defaults plus min-allowed Haiku/xhigh |
+| main agent (recommendation only) | Sonnet, medium | Opus, medium | Opus, medium |
+| explore | Sonnet, low | Sonnet, effort low to medium | Sonnet/medium or Opus/medium (allowed-pairs) |
+| build | Sonnet, medium | Sonnet/medium (4 attempts), Opus/medium (2), Sonnet/medium (4), then Opus/medium until done | Opus, medium |
+| review | Sonnet, effort low to medium | Sonnet, medium | Opus, medium |
+| hard | Sonnet/medium (3 attempts), then Opus/medium (1), then back-to-human | Sonnet/medium (2 attempts), then Opus/medium (5), then back-to-human | Opus, medium |
+| spawn limits | defaults | defaults | defaults plus min-allowed Sonnet/medium |
 
-Every preset inherits `default-spawn-limits`: max-allowed Opus/medium, Sonnet (`claude-sonnet-5-5`) forbidden with action `warn` (see [Spawn limits](#spawn-limits)). Roles without `attempts` run until done (no attempt cap, see Stages). The roles are `explore` (locates code), `build` (implements a `2_go` item), `review` (reviews built work) and `hard` (a build the main agent judges difficult).
+Every preset inherits `default-spawn-limits`: max-allowed Opus/medium, no model forbidden (see [Spawn limits](#spawn-limits)). Roles without `attempts` run until done (no attempt cap, see Stages). The roles are `explore` (locates code), `build` (implements a `2_go` item), `review` (reviews built work) and `hard` (a build the main agent judges difficult).
 
 ### Selecting a preset
 
@@ -535,10 +535,10 @@ presets:
   my-quality:
     extends: quality
     spawn-limits:
-      max-allowed: { model: claude-opus-5-5, effort: high }
+      max-allowed: { model: claude-opus-5-6, effort: high }
     review:
-      model: claude-haiku-5-5
-      effort: { from: high, to: xhigh }
+      model: claude-sonnet-5-6
+      effort: { from: medium, to: high }
 ```
 
 **Choosing a preset at onboarding.** The first time credo is set up for a project at session start, the same question round that asks for the session mode also asks which model preset to use: keep the current one or pick another. The overview shown is generated from the preset definitions by `credo-preset.sh describe --all`: the current preset and where it is set, and per preset the recommended main-agent model, the model and effort per role (explore, build, review, hard) with their escalation rungs ("x4" = attempts before the next rung, "back to you" = the item returns to you), and a rough subagent cost relative to the cheapest preset. The answer is stored in the project's `.credo/config` (`preset: <name>`, or `preset_onboarded: kept` when you keep the current one) and is never asked again for that project. Autonomous sessions never ask. `/credo:session-init` asks while the question is still open, and `/credo:setup` (Step 2d) lets you change it any time, globally or per project.
@@ -547,9 +547,9 @@ presets:
 
 A role is one stage, or a list of stages that may end with `back-to-human`.
 
-- `model` - a fixed id (`claude-haiku-5-5`, `claude-opus-5-5` or `claude-sonnet-5-5`; an unknown id warns), `any`, or a range `{ from: X, to: Y }`. The Agent tool alias is haiku, opus or sonnet.
+- `model` - a fixed id (`claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-haiku-5-5`; an unknown id warns), `any`, or a range `{ from: X, to: Y }`. The Agent tool alias is haiku, opus or sonnet.
 - `effort` - low, medium, high, xhigh or max, `any`, or a range `{ from: X, to: Y }`. `model: any` implies `effort: any` unless `effort` is given; two ranges together allow every combination in between.
-- `allowed-pairs` - instead of `model`/`effort`, a list of `{model, effort}` entries (same value forms). Only these combinations are allowed, nothing in between (e.g. Haiku/xhigh or Opus/medium, not Sonnet).
+- `allowed-pairs` - instead of `model`/`effort`, a list of `{model, effort}` entries (same value forms). Only these combinations are allowed, nothing in between (e.g. Sonnet/medium or Opus/medium, not Sonnet/high).
 - `attempts` - a positive integer, or `until-done`, which is the default for a stage without `attempts`. `until-done` has no attempt cap. The budget caps stop it, and the same failure twice without progress hands the item back. Only the last stage may be `until-done`.
 - `subagent-prompt` - optional, see Prompts.
 
@@ -570,10 +570,10 @@ Hard limits for every subagent spawn; no `preset exception:` or `preset continue
 
 - `default-spawn-limits:` (top level) apply to every preset; a preset's own `spawn-limits:` replace `min-allowed`, `max-allowed` and `forbidden-action` and add their `forbidden-models` entries. Every config layer can override `default-spawn-limits` key by key (e.g. `forbidden-action: block` in your own config).
 - `min-allowed` - `{model, effort}`, nothing cheaper (optional, unset by default).
-- `max-allowed` - `{model, effort}`, nothing more expensive. Default `claude-opus-5-5`/medium.
-- `forbidden-models` - entries `{model, effort, roles, action}`; effort defaults to any, roles to all roles, action to `forbidden-action`. Default: `claude-sonnet-5-5`.
+- `max-allowed` - `{model, effort}`, nothing more expensive. Default `claude-opus-5-6`/medium.
+- `forbidden-models` - entries `{model, effort, roles, action}`; effort defaults to any, roles to all roles, action to `forbidden-action`. Default: none. An entry covers every version of the named model, so a ban on `claude-sonnet-5-5` also bans `claude-sonnet-5-6`, which the built-in presets use: remove such an entry or define your own stages.
 - `forbidden-action` - `warn` (allow with a visible note) or `block` (deny). Default `block`; the built-in defaults set `warn`.
-- **Cost order.** A pair is ordered model first (haiku < sonnet < opus < fable), then effort (low < medium < high < xhigh < max), so Haiku/xhigh is cheaper than Opus/medium.
+- **Cost order.** A pair is ordered model first (haiku < sonnet < opus < fable), then effort (low < medium < high < xhigh < max), so Sonnet/xhigh is cheaper than Opus/medium. Versions of one model family rank the same.
 - A rung that requests a pair above max-allowed, below min-allowed or a forbidden pair warns when the preset loads; a rung with no pair inside the limits is served by the nearest limit pair. `credo-preset.sh stage` prints `allowed`, `min-allowed`, `max-allowed` and `forbidden`, `show` prints the limits, `json` serves the spawn guard.
 
 ### Prompts
@@ -595,7 +595,7 @@ With a `preset:` configured, the `PreToolUse` hook `credo-agent-spawn-check.sh` 
 
 - **Which role and attempt.** A `[credo-role: <role>#<attempt>]` tag in the Agent description or prompt (e.g. `[credo-role: review#3]`) selects exactly the rung of that attempt; the attempt is 1 for the first try of the role on the item and grows by one per failed try, the same number passed to `credo-preset.sh stage`. A pair that only reaches an earlier rung is denied. The attempt may be left out only for a role with a single rung; a multi-rung role without attempt is denied with the attempt -> rung map and an example tag. Without a tag, read-only types (`Explore`, `Plan`, `web-fetch`, `claude-code-guide`, `*:cavecrew-investigator`) count as `explore` attempt 1, every other type passes on any rung of `build`, `review` or `hard` and is asked to tag.
 - **Back-to-human.** An attempt past the last rung is denied - the owner decides now - unless a `preset exception:` pair covers the role or a `preset continue:` line allows continuing (then the last real rung is the minimum); such a spawn passes with a visible `continuing per owner rule` line.
-- **Ranks.** Pairs follow the cost order (model first, then effort), so a stronger model satisfies a rung at any effort (Opus/medium passes a Haiku/xhigh rung). Model ids are normalised (`claude-opus-5-5[1m]`, `us.anthropic.claude-opus-4-v1:0`, ...).
+- **Ranks.** Pairs follow the cost order (model first, then effort), so a stronger model satisfies a rung at any effort (Opus/medium passes a Sonnet/xhigh rung). Model ids are normalised (`claude-opus-5-6[1m]`, `us.anthropic.claude-opus-4-v1:0`, ...).
 - **Result.** A pair the rung allows passes with a short `ok` line naming role, attempt, expected rung and chosen pair. A pair above every pair of the rung passes with a visible `stronger than preset: <model>/<effort> vs <rung>` line that the main agent reports, but never above max-allowed. A forbidden model with action `warn` passes with a visible `forbidden model (warn)` line. Denied: a pair below the rung or between its allowed pairs, a pair above max-allowed or below min-allowed, a forbidden model with action `block`, a missing `model` or `effort`, an unknown model or effort; the spawn limits win over `preset exception:` and `preset continue:` lines. The reason names role, attempt, expected rung, chosen pair and the spawn limits, gives the exact fix (e.g. `pass model: opus, effort: medium, tag [credo-role: review#3]`), the cheapest allowed pair, the absolute `credo-preset.sh stage <role> <attempt>` command and how to tag role and attempt.
 - **Forks.** A `fork` is denied when the parent's model is above the max-allowed model (or below every rung model); with the same model as max-allowed it passes with a visible `fork effort not checkable` note, since the inherited effort cannot be read.
 - **Exceptions (weaker pairs, still inside the spawn limits).** One line per exception: `preset exception: <all | role[, role...]> -> <model>/<effort>[, ...]`. Permanently as a line in `.credo/RULES.md` (outside code fences and inline backticks, which count as examples), or temporarily in the handoff `## Rules (temporary)` with `| source: owner "<quote>" (<YYYY-MM-DD>) | until: <YYYY-MM-DD>`; only an owner source and an unexpired until date grant it.
